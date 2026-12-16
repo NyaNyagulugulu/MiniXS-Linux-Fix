@@ -61,6 +61,8 @@ async function refresh() {
     const s = (last = await invoke("status", { cfg }));
     Object.entries(fields).forEach(([key, v], i) => {
       v.path.textContent = cfg[key] || "尚未选择";
+      if (key === "runner" && meta.bundled)
+        v.path.textContent = "已内置 · MiniXS 2.2.1 · Queue 64";
       v.path.title = cfg[key];
       v.mark.className = s.ready[i] ? "ok" : "bad";
       v.mark.textContent = s.ready[i] ? "✓" : "!";
@@ -81,7 +83,9 @@ async function refresh() {
       ? "运行中"
       : ok
         ? "▶　启动游戏"
-        : "配置运行环境";
+        : meta.embedded && !s.ready[0] && s.matches !== meta.count
+          ? "前往下载"
+          : "配置运行环境";
     $("dest").textContent = cfg.folder;
     $("dest").title = s.target;
     const full = meta.total && s.matches === meta.count && !s.resume;
@@ -148,6 +152,7 @@ async function boot() {
       mark = document.createElement("b");
     btn.textContent = "选择";
     btn.onclick = () => select(key);
+    if (meta.bundled && key === "runner") btn.hidden = true;
     d.append(path, mark, btn);
     fields[key] = { path, mark, btn };
   }
@@ -157,7 +162,9 @@ async function boot() {
       opts.length ? "select" : "input",
     ));
     if (opts.length) {
-      for (const value of opts)
+      for (const value of opts.filter(
+        (x) => !(meta.bundled && x === "patched"),
+      ))
         node.add(
           new Option(
             {
@@ -187,6 +194,10 @@ async function boot() {
   $("logs").onclick = () => invoke("logs");
   $("play").onclick = async () => {
     if (!last.ready.every(Boolean)) {
+      if (meta.embedded && !last.ready[0] && last.matches !== meta.count) {
+        tab(1);
+        return;
+      }
       const index = last.ready.indexOf(false);
       if (index >= 0) await select(Object.keys(fields)[index]);
       return;
@@ -201,7 +212,16 @@ async function boot() {
   };
   $("pick").onclick = () => select("folder");
   const dlg = $("download");
-  $("go").onclick = () => {
+  $("go").onclick = async () => {
+    if (meta.embedded) {
+      $("go").disabled = true;
+      try {
+        await invoke("start", { cfg });
+      } finally {
+        await refresh();
+      }
+      return;
+    }
     $("confirm").textContent = `总计 ${gib(meta.total)}，目标：${last.target}`;
     dlg.showModal();
   };
@@ -229,7 +249,7 @@ function showMeta() {
     : "支持单文件和多文件的 BitTorrent v1 种子";
   $("import").hidden = meta.embedded;
   $("hint").textContent = meta.embedded
-    ? "内嵌种子不含启动 EXE。"
+    ? "已内置下载源。游戏数据不含游戏主程序，需自备。点击下载即开始 BT 传输。"
     : "请只导入可信且获授权的种子。";
 }
 $("import").onclick = async () => {

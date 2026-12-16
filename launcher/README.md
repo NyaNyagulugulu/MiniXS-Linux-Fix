@@ -47,3 +47,17 @@ git push origin v0.1.1
 ```
 
 标签必须与两个配置文件的版本一致。构建通过后发布 AppImage 和 SHA-256 文件，不覆盖已有 Release。不要提交种子或设置发布用种子变量。下载页链接跟随最新正式版；克隆后 `start.sh` 按该检出版本下载并缓存校验文件。首版保留内置摘要；新版本的摘要来自同一 GitHub Release，用于检查文件完整性而非独立签名。
+
+### 本地一体包
+
+要将自备并有权使用的 MiniXS 运行时和种子放入同一文件，保留上述打包变量，另外设置以下四项。不要将本地包或种子提交到公开仓库。
+
+```bash
+export LAUNCHER_TORRENT=/path/to/authorized.torrent
+export ENGINE_SOURCE=/path/to/matching/MiniXS-source
+export ENGINE_EXE=/path/to/compiled/MiniXS.exe
+export ENGINE_LIBS=/path/to/runtime-directory
+./package.sh
+```
+
+`bundle-engine.sh` 只复制清单中的文件，不会打包游戏目录、个人设置或存档。运行时需使用匹配的 v2.2.1 源码与 `patches/queue-limit.patch` 构建。首次打开时自动将引擎校验并释放到用户缓存，后续启动复用；无需选择 MiniXS 或导入种子。下载页点击开始即启动 BT，可能同时上传分片。已有数据不会自动覆盖。游戏主程序、Wine 与系统 GTK/WebKit 仍需另备。`--appimage-extract-and-run --check` 检查包内运行时清单和 aria2。公开工作流仍仅发布无种子、无第三方引擎的通用版。

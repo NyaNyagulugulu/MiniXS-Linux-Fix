@@ -5,7 +5,9 @@ cd "$(dirname "$0")"
 : "${ARIA_SOURCE:?Set ARIA_SOURCE to the directory containing matching aria2 source archives}"
 : "${ARIA_BIN:=/usr/bin/aria2c}" "${ARIA_LIB:=/usr/lib/x86_64-linux-gnu/libaria2.so.0}"
 : "${ARIA_LICENSE:=/usr/share/doc/aria2/copyright}" "${SQUASH:=mksquashfs}"
-if [[ -n ${LAUNCHER_TORRENT:-} ]];then
+if [[ -n ${ENGINE_EXE:-} ]];then
+  name=MiniXS-Hub-All-in-One-x86_64.AppImage
+elif [[ -n ${LAUNCHER_TORRENT:-} ]];then
   name=MiniXS-Hub-Local-x86_64.AppImage
 else
   name=MiniXS-Hub-x86_64.AppImage
@@ -34,6 +36,7 @@ done < <(awk '$1 ~ /^lib(xml2|icu[a-z]+)\.so\.[0-9]+$/ && $2=="=>" {print $1, $3
 cp "$ARIA_LICENSE" "$app/usr/share/licenses/aria2"
 cp /usr/share/common-licenses/GPL-2 ../LICENSE "$app/usr/share/licenses/"
 cp "$ARIA_SOURCE"/aria2_*.orig.tar.* "$ARIA_SOURCE"/aria2_*.debian.tar.* "$app/usr/share/src/"
+if [[ -n ${ENGINE_EXE:-} ]]; then ./bundle-engine.sh "$app"; fi
 cp icons/icon.png "$app/minixs-hub.png"
 ln -s minixs-hub.png "$app/.DirIcon"
 cat >"$app/minixs-hub.desktop" <<'DESKTOP'
@@ -51,6 +54,16 @@ set -eu
 base=$(dirname "$(readlink -f "$0")")
 export HUB_ARIA="$base/usr/bin/aria2c" HUB_ARIA_LIB="$base/usr/lib"
 export WEBKIT_DISABLE_DMABUF_RENDERER=${WEBKIT_DISABLE_DMABUF_RENDERER:-1}
+unset HUB_ENGINE
+if [ -f "$base/usr/share/engine.sha256" ];then
+  if [ "${1:-}" = --check ];then
+    (cd "$base/usr/share/minixs" && sha256sum -c --quiet "$base/usr/share/engine.sha256")
+    echo 'MiniXS runtime verified'
+  else
+    HUB_ENGINE=$("$base/usr/bin/engine-cache" "$base/usr/share")
+    export HUB_ENGINE
+  fi
+fi
 if [ "${1:-}" = --check ];then
   LD_LIBRARY_PATH="$HUB_ARIA_LIB" "$HUB_ARIA" -v | head -1
   if ldd "$base/usr/bin/minixs-hub" | grep 'not found';then exit 1;fi

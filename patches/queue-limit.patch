@@ -1,0 +1,46 @@
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -5293,6 +5293,18 @@
+ /// all at once ran the slots out before.
+ const LATE_MOST: usize = 256;
+ 
++// Soft threshold, not a hard cap: never split a title submission.
++fn late_list_threshold() -> usize {
++    static LIMIT: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
++    *LIMIT.get_or_init(|| {
++        let limit = std::env::var("LARP_LATE_LIST_LIMIT").ok()
++            .and_then(|raw| raw.trim().parse::<usize>().ok())
++            .filter(|n| (32..=LATE_MOST).contains(n)).unwrap_or(LATE_MOST);
++        tracing::info!(limit, "relay: late list backpressure threshold");
++        limit
++    })
++}
++
+ /// Per host copy, the ranges a submission's shaders may write, as declared
+ /// (address, end).
+ type Declared = (std::sync::Arc<crate::shadow::Shadow>, Vec<(usize, usize)>);
+@@ -10557,6 +10569,7 @@
+             crate::list::recycle(lists, &order);
+             return;
+         };
++        let limit = late_list_threshold();
+         let most = {
+             let mut line = line();
+             let Line { line: items, written, by_copy, lists: flying, .. } = &mut *line;
+@@ -10596,14 +10609,14 @@
+                 sent_at: sent.sent_at,
+             }));
+             items.extend(sent.writes.into_iter().map(|(at, what, bytes, mark)| Late::Write(at, what, bytes, mark)));
+-            *flying >= LATE_MOST
++            *flying >= limit
+         };
+         LATE_STATS[0].fetch_add(1, Ordering::Relaxed);
+         RELAY_MOVED.notify_one();
+         crate::submitzones::to(crate::submitzones::Place::Most);
+         if most {
+             // Until there are fewer, not until there are none.
+-            relay_wait(WHY_MOST, |line| line.lists < LATE_MOST);
++            relay_wait(WHY_MOST, |line| line.lists < limit);
+         } else {
+             LINE_MOVED.notify_one();
+         }

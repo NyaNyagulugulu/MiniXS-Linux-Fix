@@ -45,6 +45,12 @@ struct App {
     bt: Mutex<Transfer>,
     game: Mutex<Option<Child>>,
 }
+fn engine() -> Option<String> {
+    env::var_os("HUB_ENGINE")
+        .map(PathBuf::from)
+        .filter(|p| !SEED.is_empty() && p.is_absolute() && p.is_file())
+        .map(|p| pathstr(&p))
+}
 fn pathstr(p: &Path) -> String {
     p.to_string_lossy().to_string()
 }
@@ -118,31 +124,6 @@ fn init(a: State<App>) -> Value {
             }
         }
     }
-    if !SEED.is_empty() && c.runner.is_empty() {
-        let doc = Command::new("xdg-user-dir")
-            .arg("DOCUMENTS")
-            .output()
-            .ok()
-            .filter(|o| o.status.success())
-            .map(|o| PathBuf::from(String::from_utf8_lossy(&o.stdout).trim().to_owned()))
-            .unwrap_or_else(|| home.join("Documents"));
-        let mut hits = Vec::new();
-        for parent in [doc.join("Codex"), home.join("文档/Codex")] {
-            if let Ok(items) = fs::read_dir(parent) {
-                for item in items.flatten() {
-                    let path = item.path().join("minixs-run/MiniXS-v2.2.1.exe");
-                    if path.is_file() && !path.is_symlink() {
-                        hits.push(path)
-                    }
-                }
-            }
-        }
-        hits.sort();
-        hits.dedup();
-        if hits.len() == 1 {
-            c.runner = pathstr(&hits[0]);
-        }
-    }
     for var in ["APPIMAGE", "MINIXS_EXE"] {
         if let Some(path) = env::var_os(var) {
             let f = Path::new(&path);
@@ -169,6 +150,12 @@ fn init(a: State<App>) -> Value {
             c = old;
         }
     }
+    if let Some(exe) = engine() {
+        c.runner = exe;
+        if c.mode == "patched" {
+            c.mode = "default".into()
+        }
+    }
     if !Path::new(&c.folder).is_dir() {
         c.folder = pathstr(&home);
     }
@@ -183,7 +170,7 @@ fn init(a: State<App>) -> Value {
             c.game = pathstr(&game)
         }
     }
-    json!({"cfg":c,"name":meta["name"],"embedded":!SEED.is_empty(),"total":meta["total"],"count":meta["files"].as_object().map(|o|o.len()),"version":env!("CARGO_PKG_VERSION")})
+    json!({"bundled":engine().is_some(),"cfg":c,"name":meta["name"],"embedded":!SEED.is_empty(),"total":meta["total"],"count":meta["files"].as_object().map(|o|o.len()),"version":env!("CARGO_PKG_VERSION")})
 }
 #[tauri::command]
 fn store(a: State<App>, cfg: Config) -> Result<()> {
@@ -243,7 +230,10 @@ fn status(a: State<App>, cfg: Config) -> Value {
     json!({"ready":([&cfg.game,&cfg.runner,&cfg.wine].map(|v|Path::new(v).is_file())),"running":running(&a),"matches":hits,"status":bt.status,"stats":stats,"busy":active,"space":fs2::available_space(base).ok(),"folder":bt.folder,"resume":fs::read_to_string(base.join(".minixs-hub-partial")).ok().as_deref().is_some_and(|k| Some(k)==meta["key"].as_str()),"target":pathstr(&dir)})
 }
 #[tauri::command]
-fn launch(a: State<App>, cfg: Config) -> Result<()> {
+fn launch(a: State<App>, mut cfg: Config) -> Result<()> {
+    if let Some(exe) = engine() {
+        cfg.runner = exe;
+    }
     if running(&a) || a.bt.lock().unwrap().child.is_some() {
         return Err("请先结束当前任务".into());
     }
@@ -288,6 +278,9 @@ fn launch(a: State<App>, cfg: Config) -> Result<()> {
                 "LARP_CACHE_DIR",
                 r"C:\users\steamuser\AppData\Local\victory-minixs\cache",
             );
+    }
+    if engine().is_some() {
+        launch.env("MINIXS_QUEUE_LIMIT", "64");
     }
     let child = launch
         .args(["-c", SH])

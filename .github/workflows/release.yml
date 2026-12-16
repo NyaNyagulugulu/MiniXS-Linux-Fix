@@ -34,7 +34,7 @@ jobs:
               raise SystemExit('Expected identical numeric versions in Cargo.toml and tauri.conf.json')
           if os.environ['GITHUB_EVENT_NAME'] == 'push' and os.environ['GITHUB_REF_NAME'] != 'v'+version:
               raise SystemExit('Release tag must match launcher version v'+version)
-          if any(pathlib.Path('.').rglob('*.torrent')) or os.getenv('LAUNCHER_TORRENT'):
+          if any(pathlib.Path('.').rglob('*.torrent')) or os.getenv('LAUNCHER_TORRENT') or os.getenv('ENGINE_EXE'):
               raise SystemExit('Public build must not contain torrents')
           PY
           bash tests/smoke.sh
