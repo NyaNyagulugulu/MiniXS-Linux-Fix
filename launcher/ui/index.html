@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>MiniXS Hub</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icon.png" width="38" height="38" /><strong
+        >MiniXS <em>Hub</em></strong
+      >
+      <nav>
+        <button class="active">游戏库</button><button>下载管理</button
+        ><button>启动设置</button><button>存档管理</button>
+      </nav>
+      <button id="version" class="link" title="打开 GitHub 发布页面">
+        Linux
+      </button>
+    </header>
+    <main>
+      <section>
+        <div class="hero">
+          <label><i></i><span id="condition">检测环境中</span></label>
+          <h1>Grand Theft Auto <b>VI</b></h1>
+          <p id="profile"></p>
+          <div class="row">
+            <button id="play" class="accent" disabled>▶　启动游戏</button
+            ><button id="tune" class="glass">启动设置</button>
+          </div>
+        </div>
+        <div class="title">
+          <h2>运行环境</h2>
+          <button id="logs" class="link">打开日志目录 ↗</button>
+        </div>
+        <article id="paths"></article>
+      </section>
+      <section hidden>
+        <div class="title">
+          <h2>下载管理</h2>
+          <small>BitTorrent　/　aria2</small>
+        </div>
+        <article class="panel">
+          <div class="row">
+            <img src="icon.png" width="54" height="54" />
+            <div>
+              <h3 id="title">选择种子</h3>
+              <small id="size"></small>
+            </div>
+            <span class="pill" id="state"></span>
+          </div>
+          <div class="bar"><div id="fill"></div></div>
+          <div class="row">
+            <span id="detail"></span><small id="space"></small>
+          </div>
+          <hr />
+          <div class="row">
+            <div class="grow">
+              <small>下载到</small>
+              <div id="dest"></div>
+            </div>
+            <button id="pick">更改目录</button>
+          </div>
+          <div class="notice">
+            <span id="hint"></span>请自行提供合法的游戏程序和
+            MiniXS。下载期间可能上传分片，完成后自动停止做种。
+          </div>
+          <div class="row">
+            <button class="accent" id="go" disabled>开始下载</button
+            ><button id="pause" disabled>暂停</button
+            ><button id="import">导入种子</button>
+          </div>
+        </article>
+        <p id="note"></p>
+      </section>
+      <section hidden>
+        <div class="title">
+          <h2>启动设置</h2>
+          <small>修改后下次启动生效</small>
+        </div>
+        <article id="settings"></article>
+        <p>DLSS 实际倍率以设备支持为准。按需编译需要打过补丁的 MiniXS。</p>
+        <button id="save" class="accent">保存设置</button>
+      </section>
+      <section hidden>
+        <div class="title">
+          <h2>存档管理</h2>
+          <button id="snapshot" class="accent">新建备份</button>
+        </div>
+        <p>
+          备份当前 Wine
+          前缀中的全部存档。恢复前请退出游戏，启动器会先备份现有进度。
+        </p>
+        <article id="history"></article>
+      </section>
+    </main>
+    <dialog id="restore">
+      <h2>恢复这份备份？</h2>
+      <p id="restoreText"></p>
+      <div class="row">
+        <button id="noRestore">取消</button
+        ><button id="doRestore" class="accent">备份当前进度并恢复</button>
+      </div>
+    </dialog>
+    <div id="toast" hidden></div>
+    <dialog id="download">
+      <h2>开始 BT 下载？</h2>
+      <p id="confirm"></p>
+      <p>
+        下载期间其他对等节点可见你的
+        IP，也可能接收你上传的分片。请确认你有权下载及分享这些文件。
+      </p>
+      <div class="row">
+        <button id="cancel">取消</button
+        ><button id="yes" class="accent">确认下载</button>
+      </div>
+    </dialog>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+target/
+gen/
+*.torrent
+*.AppImage
+AppDir/
+dist/

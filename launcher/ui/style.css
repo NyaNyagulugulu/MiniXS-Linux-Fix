@@ -1,0 +1,305 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #0b101a;
+  color: #f5f7fd;
+  font:
+    15px/1.5 "Noto Sans CJK SC",
+    sans-serif;
+}
+header,
+nav,
+.row,
+.title,
+.item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+header {
+  height: 76px;
+  padding: 0 4%;
+  border-bottom: 1px solid #252e3f;
+}
+strong {
+  font: bold 23px Arial;
+  letter-spacing: -0.8px;
+}
+em,
+b {
+  color: #89f2d5;
+  font-style: normal;
+}
+nav {
+  margin-left: 4%;
+  height: 100%;
+  gap: 25px;
+}
+button,
+select,
+input {
+  color: inherit;
+  font: inherit;
+  background: #252f42;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  padding: 10px 18px;
+}
+button:hover {
+  filter: brightness(1.16);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+nav button,
+.link {
+  color: #9eacc2;
+  background: none;
+  border-radius: 0;
+  padding: 0;
+}
+nav button {
+  height: 100%;
+  padding: 0 6px;
+  border-bottom: 3px solid transparent;
+}
+nav .active {
+  border-color: #81efd4;
+  color: #81efd4;
+}
+small,
+p {
+  color: #9fadc2;
+  font-size: 14px;
+}
+header small,
+.row > small,
+.pill {
+  margin-left: auto;
+}
+main {
+  max-width: 1360px;
+  margin: 24px auto;
+  padding: 0 4% 25px;
+}
+.hero {
+  background: #1a1e35 url(coast.svg) center center/cover;
+  border-radius: 19px;
+  padding: 32px 4%;
+  min-height: clamp(260px, 40vh, 420px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+label,
+.pill {
+  color: #97f5dd;
+  font-size: 13px;
+  background: #153838;
+  padding: 5px 12px;
+  border-radius: 18px;
+}
+i {
+  display: inline-block;
+  background: currentColor;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+h1 {
+  font: 900 clamp(34px, 4.25vw, 55px) / 1.12 Arial;
+  letter-spacing: -2px;
+  margin: 19px 0 0;
+}
+.hero p {
+  color: #c5cddd;
+  margin: 10px 0 23px;
+}
+.accent {
+  background: #85efd4;
+  color: #10201e;
+  font-weight: bold;
+  padding: 12px 26px;
+}
+.glass {
+  background: #fff2;
+  border: 1px solid #fff3;
+  padding: 11px 22px;
+}
+.title {
+  justify-content: space-between;
+  margin: 22px 0 12px;
+}
+h2,
+h3 {
+  margin: 0;
+  font-size: 20px;
+}
+.link {
+  color: #8ce6d3;
+  font-size: 14px;
+}
+article,
+dialog {
+  color: inherit;
+  background: #131b29;
+  border-radius: 15px;
+  border: 1px solid #263044;
+}
+.item {
+  padding: 13px 21px;
+  min-height: 64px;
+}
+.item + .item {
+  border-top: 1px solid #273143;
+}
+.item > span {
+  min-width: 116px;
+  font-weight: 500;
+}
+.item small,
+#dest {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+  unicode-bidi: plaintext;
+}
+.item small {
+  flex: 1;
+  font: 14px monospace;
+}
+.item button {
+  padding: 6px 15px;
+  font-size: 14px;
+}
+.ok {
+  color: #82e8ce;
+}
+.bad {
+  color: #ffb578;
+}
+.panel {
+  padding: 30px;
+}
+.bar {
+  margin: 32px 0 12px;
+  height: 8px;
+  background: #29374a;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#fill {
+  height: 100%;
+  background: #88efd8;
+  transition: width 0.3s;
+}
+hr {
+  border: 0;
+  border-top: 1px solid #334056;
+  margin: 28px 0;
+}
+.grow {
+  min-width: 0;
+  flex: 1;
+}
+.notice {
+  margin: 26px 0;
+  background: #1e2b3d;
+  color: #c5cddd;
+  padding: 17px;
+  border-radius: 10px;
+  line-height: 1.9;
+}
+#toast {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #e3f6f4;
+  color: #112234;
+  padding: 12px 22px;
+  border-radius: 10px;
+  box-shadow: 0 4px 26px #0006;
+  max-width: 85vw;
+}
+dialog {
+  max-width: 480px;
+  padding: 28px;
+}
+dialog p {
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #0009;
+}
+select,
+input {
+  margin-left: auto;
+  width: 250px;
+  padding: 8px 12px;
+}
+#settings .item {
+  min-height: 69px;
+}
+.pill {
+  white-space: nowrap;
+}
+#detail {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+#space {
+  white-space: nowrap;
+}
+#version,
+#history button {
+  margin-left: auto;
+}
+#version {
+  font-size: 13px;
+}
+#title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 53vw;
+}
+#history {
+  max-height: 55vh;
+  overflow: auto;
+}
+#history .item > span {
+  min-width: 200px;
+}
+#settings .item {
+  min-height: 61px;
+}
+#settings .item select,
+#settings .item input {
+  height: 41px;
+}
+header {
+  gap: 10px;
+}
+#settings .item {
+  padding: 9px 20px;
+}
+button[hidden] {
+  display: none;
+}
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: #253046 url('arrow.svg') no-repeat right 14px center;
+  color: #f1f6ff;
+  padding-right: 36px;
+}
+option {background: #253046;color:#f1f6ff}

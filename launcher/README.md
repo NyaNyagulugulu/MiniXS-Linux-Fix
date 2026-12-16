@@ -1,0 +1,32 @@
+# MiniXS Hub · Linux x86_64
+
+[下载单文件 AppImage](https://github.com/NyaNyagulugulu/MiniXS-Linux-Fix/releases/download/v0.1.0/MiniXS-Hub-x86_64.AppImage) · [校验文件](https://github.com/NyaNyagulugulu/MiniXS-Linux-Fix/releases/download/v0.1.0/MiniXS-Hub-x86_64.AppImage.sha256)
+
+```bash
+chmod +x MiniXS-Hub-x86_64.AppImage
+./MiniXS-Hub-x86_64.AppImage --appimage-extract-and-run
+```
+
+可用 FUSE 时也可以直接双击。克隆本仓库或解压源码后，在根目录运行 `bash start.sh`。首次启动用 curl 下载并校验固定版本，之后走本地缓存。可以把同名公开发行包放在脚本旁离线使用。加 `--check` 检查图形动态库和内置 aria2；不启动游戏。
+
+**运行环境**：现代 x86_64 Linux 桌面，GTK 3、WebKitGTK 4.1、Python 3、Bash、procps、util-linux、xdg-utils。Ubuntu 26.04 上构建；不保证旧发行版兼容。可用 `sudo apt install libwebkit2gtk-4.1-0 python3 curl xdg-utils procps util-linux` 补齐常用依赖。启动器并不内置 Wine、MiniXS、游戏、密钥或驱动，公开版不含种子。
+
+- **游戏库**：选择自己安装的游戏程序、MiniXS 可执行文件和 Wine。可提前设置 `GAME_EXE`、`MINIXS_EXE`、`WINE_BIN`、`WINEPREFIX`，已有配置优先。使用与游戏相同的 Wine 前缀。日志通过主页右上方的日志按钮打开。
+- **下载管理**：导入可信且获授权的 v1 `.torrent`（16 MiB 以内，非私有，UTF-8），选择空目录并确认才开始。下载期间可能上传分片、公开 IP；完成即停止做种。先暂停再退出，重开后选择同目录续传。已有文件大小相符不是哈希校验通过。每个目录只放一个未完成任务，不要手工删除控制文件。
+- **启动设置**：帧率、帧生成、管线模式与显存预算。按需模式需要另打补丁。启动器并不保证解决 NVIDIA Xid 109。
+- **存档管理**：仅支持指定前缀下唯一的 `drive_c/users/*/AppData/Local/victory/data/*/saves`。先退出游戏和同步程序；恢复会替换整个存档目录，并在替换前自动备份当前目录。备份与设置保存在 `${XDG_CONFIG_HOME:-~/.config}/minixs-hub/`。不要用这项功能在线修改剧情。
+- 版本按钮打开 GitHub Releases，不自动安装更新。
+
+## 从源码构建
+
+需要 Rust/Cargo、WebKitGTK 4.1 和 GTK 3 开发包。前端已包含在 `ui/`，无需 npm。进入 `launcher/` 执行：
+
+```bash
+cargo test --release --locked
+cargo build --release --locked
+./target/release/minixs-hub
+```
+
+开发版下载使用 PATH 中的 `aria2c`。默认编译不内嵌种子。需要为自有内容构建时，把 `LAUNCHER_TORRENT` 指向你的 `.torrent` 绝对路径；种子会明文嵌入本地包，切勿公开含私密信息的版本。此模式配置目录为 `minixs-hub-local`。
+
+打包需 `squashfs-tools`、[AppImage type2-runtime](https://github.com/AppImage/type2-runtime) 和 Ubuntu x86_64 的 aria2、libaria2。为 `RUNTIME` 指定已验证的 runtime 可执行文件路径，`ARIA_SOURCE` 指向与打包版本对应的 `aria2_*.orig.tar.*` 和 `aria2_*.debian.tar.*` 所在目录，运行 `./package.sh`。输出在 `dist/`。公开发行前必须取消 `LAUNCHER_TORRENT`。包中 `usr/share/` 包含 aria2 源码和许可说明。

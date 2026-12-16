@@ -2,7 +2,21 @@
 
 MiniXS v2.2.1 在 Linux / Wine 下的启动脚本、图形管线补丁、故障诊断与离线存档修复工具。非官方项目，针对 RTX 4060 8 GiB 环境整理。**目前没有证据表明 Xid 109 已根治。**
 
-## 启动
+## 图形启动器 · MiniXS Hub
+
+**[下载 Linux x86_64 AppImage](https://github.com/NyaNyagulugulu/MiniXS-Linux-Fix/releases/download/v0.1.0/MiniXS-Hub-x86_64.AppImage)** · [运行要求与使用说明](launcher/README.md)
+
+无需 Rust 或 npm。下载后 `chmod +x MiniXS-Hub-x86_64.AppImage`，双击启动；FUSE 不可用时运行 `./MiniXS-Hub-x86_64.AppImage --appimage-extract-and-run`。
+
+```bash
+git clone git@github.com:NyaNyagulugulu/MiniXS-Linux-Fix.git
+cd MiniXS-Linux-Fix
+./start.sh
+```
+
+首次启动自动下载并核对 SHA-256。公开包含 BT 下载引擎，需自备种子、游戏、Wine 和 MiniXS。
+
+## 命令行启动
 
 需要 Bash、`flock`、Wine（启用 `Z:` 到 Linux 根目录的映射）及自己准备好的 MiniXS、游戏、图形运行库。脚本不安装驱动，不覆盖 `settings.ini`。Wine 前缀请指向原来存档所在的环境。启动前退出其他实例。
 
