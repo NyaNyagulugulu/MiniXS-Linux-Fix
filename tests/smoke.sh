@@ -22,4 +22,5 @@ touch "$MINIXS_EXE" "$GAME_EXE"
 grep -q LARP_NVIDIA_SHADOW_REPLACE=0 "$t/command"
 ! grep -q LARP_PIPELINE_ON_DEMAND "$t/command" || exit 1
 PIPELINES=patched ./run.sh --dry-run | grep -q LARP_PIPELINE_ON_DEMAND=1
+bash tests/bootstrap.sh
 echo 'Smoke tests passed'

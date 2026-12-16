@@ -19,10 +19,18 @@ mkdir -p "$app/usr/"{bin,lib,share/licenses,share/src}
 cp "$CARGO_TARGET_DIR/release/minixs-hub" "$app/usr/bin/"
 cp -L "$ARIA_BIN" "$app/usr/bin/aria2c"
 cp -L "$ARIA_LIB" "$app/usr/lib/libaria2.so.0"
-if ldd "$ARIA_LIB" | grep -q 'libxml2.so.16';then
-  cp -L /usr/lib/x86_64-linux-gnu/libxml2.so.16 "$app/usr/lib/"
-  cp /usr/share/doc/libxml2-16/copyright "$app/usr/share/licenses/xml2"
-fi
+# Ubuntu 24.04 and 26.04 ship different libxml2/ICU ABIs. Only aria2
+# sees these libraries; do not override the system WebKit's dependencies.
+ldd "$ARIA_LIB" >"$stage/libs"
+while read -r soname file; do
+  cp -L "$file" "$app/usr/lib/$soname"
+  case $soname in
+    libxml2.so.16) pkg=libxml2-16 ;;
+    libxml2.so.2) pkg=libxml2 ;;
+    libicu*) pkg=libicu${soname##*.} ;;
+  esac
+  cp -L "/usr/share/doc/$pkg/copyright" "$app/usr/share/licenses/$pkg"
+done < <(awk '$1 ~ /^lib(xml2|icu[a-z]+)\.so\.[0-9]+$/ && $2=="=>" {print $1, $3}' "$stage/libs")
 cp "$ARIA_LICENSE" "$app/usr/share/licenses/aria2"
 cp /usr/share/common-licenses/GPL-2 ../LICENSE "$app/usr/share/licenses/"
 cp "$ARIA_SOURCE"/aria2_*.orig.tar.* "$ARIA_SOURCE"/aria2_*.debian.tar.* "$app/usr/share/src/"

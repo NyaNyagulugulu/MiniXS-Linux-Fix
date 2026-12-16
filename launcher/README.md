@@ -1,13 +1,13 @@
 # MiniXS Hub · Linux x86_64
 
-[下载单文件 AppImage](https://github.com/NyaNyagulugulu/MiniXS-Linux-Fix/releases/download/v0.1.0/MiniXS-Hub-x86_64.AppImage) · [校验文件](https://github.com/NyaNyagulugulu/MiniXS-Linux-Fix/releases/download/v0.1.0/MiniXS-Hub-x86_64.AppImage.sha256)
+[下载单文件 AppImage](https://github.com/NyaNyagulugulu/MiniXS-Linux-Fix/releases/latest/download/MiniXS-Hub-x86_64.AppImage) · [校验文件](https://github.com/NyaNyagulugulu/MiniXS-Linux-Fix/releases/latest/download/MiniXS-Hub-x86_64.AppImage.sha256)
 
 ```bash
 chmod +x MiniXS-Hub-x86_64.AppImage
 ./MiniXS-Hub-x86_64.AppImage --appimage-extract-and-run
 ```
 
-可用 FUSE 时也可以直接双击。克隆本仓库或解压源码后，在根目录运行 `bash start.sh`。首次启动用 curl 下载并校验固定版本，之后走本地缓存。可以把同名公开发行包放在脚本旁离线使用。加 `--check` 检查图形动态库和内置 aria2；不启动游戏。
+可用 FUSE 时也可以直接双击。克隆本仓库或解压源码后，在根目录运行 `bash start.sh`。首次启动用 curl 下载并校验仓库声明的版本，之后走本地缓存。可以把同名公开发行包放在脚本旁离线使用。加 `--check` 检查图形动态库和内置 aria2；不启动游戏。
 
 **运行环境**：现代 x86_64 Linux 桌面，GTK 3、WebKitGTK 4.1、Python 3、Bash、procps、util-linux、xdg-utils。Ubuntu 26.04 上构建；不保证旧发行版兼容。可用 `sudo apt install libwebkit2gtk-4.1-0 python3 curl xdg-utils procps util-linux` 补齐常用依赖。启动器并不内置 Wine、MiniXS、游戏、密钥或驱动，公开版不含种子。
 
@@ -30,3 +30,20 @@ cargo build --release --locked
 开发版下载使用 PATH 中的 `aria2c`。默认编译不内嵌种子。需要为自有内容构建时，把 `LAUNCHER_TORRENT` 指向你的 `.torrent` 绝对路径；种子会明文嵌入本地包，切勿公开含私密信息的版本。此模式配置目录为 `minixs-hub-local`。
 
 打包需 `squashfs-tools`、[AppImage type2-runtime](https://github.com/AppImage/type2-runtime) 和 Ubuntu x86_64 的 aria2、libaria2。为 `RUNTIME` 指定已验证的 runtime 可执行文件路径，`ARIA_SOURCE` 指向与打包版本对应的 `aria2_*.orig.tar.*` 和 `aria2_*.debian.tar.*` 所在目录，运行 `./package.sh`。输出在 `dist/`。公开发行前必须取消 `LAUNCHER_TORRENT`。包中 `usr/share/` 包含 aria2 源码和许可说明。
+
+## 自动发布
+
+在 GitHub Actions 的 **Build and release AppImage → Run workflow** 可手动试打包，只生成 `linux-x86_64` 构建产物，不创建 Release。正式版用三段式数字标签触发，示例（在仓库根目录运行，先确认版本未发布）：
+
+```bash
+# 同步修改 launcher/Cargo.toml 与 launcher/tauri.conf.json 中的版本为 0.1.1
+cargo update --offline --manifest-path launcher/Cargo.toml -p minixs-hub
+# 检查 Cargo.lock 中只有预期的版本变化
+git add launcher/Cargo.toml launcher/Cargo.lock launcher/tauri.conf.json
+git commit -m 'Release 0.1.1'
+git push origin main
+git tag v0.1.1
+git push origin v0.1.1
+```
+
+标签必须与两个配置文件的版本一致。构建通过后发布 AppImage 和 SHA-256 文件，不覆盖已有 Release。不要提交种子或设置发布用种子变量。下载页链接跟随最新正式版；克隆后 `start.sh` 按该检出版本下载并缓存校验文件。首版保留内置摘要；新版本的摘要来自同一 GitHub Release，用于检查文件完整性而非独立签名。

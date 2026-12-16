@@ -4,7 +4,7 @@ MiniXS v2.2.1 在 Linux / Wine 下的启动脚本、图形管线补丁、故障�
 
 ## 图形启动器 · MiniXS Hub
 
-**[下载 Linux x86_64 AppImage](https://github.com/NyaNyagulugulu/MiniXS-Linux-Fix/releases/download/v0.1.0/MiniXS-Hub-x86_64.AppImage)** · [运行要求与使用说明](launcher/README.md)
+**[下载 Linux x86_64 AppImage](https://github.com/NyaNyagulugulu/MiniXS-Linux-Fix/releases/latest/download/MiniXS-Hub-x86_64.AppImage)** · [运行要求与使用说明](launcher/README.md)
 
 无需 Rust 或 npm。下载后 `chmod +x MiniXS-Hub-x86_64.AppImage`，双击启动；FUSE 不可用时运行 `./MiniXS-Hub-x86_64.AppImage --appimage-extract-and-run`。
 
