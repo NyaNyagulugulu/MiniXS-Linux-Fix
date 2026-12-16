@@ -9,11 +9,14 @@ counts = collections.Counter()
 longest = 0.0
 for log in parser.parse_args().logs:
     for line in log:
-        for pattern in (r'MXS-\d+', r'Xid (?:\([^)]*\): )?\d+', r'CardWait|LineWait|PipelineMake', r'no frame begun for \d+ s'):
+        xid = re.search(r'\bXid (?:\([^)]*\): )?(\d+)\b', line)
+        if xid:
+            counts['Xid ' + xid[1]] += 1
+        for pattern in (r'MXS-\d+', r'CardWait|LineWait|PipelineMake', r'no frame begun for \d+ s'):
             hit = re.search(pattern, line)
             if hit:
                 counts[hit[0]] += 1
-        hit = re.search(r'times between presents.*?longest ([\d.]+);', line)
+        hit = re.search(r'times between presents.*?longest (\d+(?:\.\d+)?);', line)
         if hit:
             longest = max(longest, float(hit[1]))
 print('Longest interval (ms):', longest or 'unknown')

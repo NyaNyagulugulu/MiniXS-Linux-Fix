@@ -4,6 +4,10 @@ const fs = require("node:fs"),
   assert = require("node:assert/strict");
 process.umask(0o077);
 const [action, source, destination, ...args] = process.argv.slice(2);
+if (action === "reset-sequence" && process.env.ALLOW_SEQUENCE_EXPERIMENT !== "1") {
+  console.error("reset-sequence: hospital loop recurred in playtesting. Disabled by default; see TESTING.md.");
+  process.exit(2);
+}
 if (!source || !process.env.EDITOR_DIR)
   throw Error(
     "Set EDITOR_DIR; usage: node tools/save.cjs inspect SOURCE | ACTION SOURCE NEW_DIR [args]",

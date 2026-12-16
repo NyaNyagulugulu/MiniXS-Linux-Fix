@@ -10,7 +10,7 @@
 | Coming Home 地图修正 | 仅 Discovery 块有变化 |
 | 清理孤立标记、完成 Discharge Time、第二章衔接 | 分步写入与回读通过；衔接只改流程和标签 |
 | What's in the Bag? 及出生位置 | 完成后再单独改位置，仅两处坐标块变化；实机曾仍出现医院目标 |
-| 世界事件重置 | 82 个数据块只变动 ScriptWorldEventSequence；47 条完成记录未变。实机待验证 |
+| 世界事件重置 | 82 个数据块只变动 ScriptWorldEventSequence；47 条完成记录未变。实机复测：再次完成医院追车、下车后仍提示「前往二楼」。不能据此证明触发原因 |
 
 ## 复测方法
 
