@@ -1,0 +1,59 @@
+diff --git a/crates/larp-gpu/src/pipeline/make.rs b/crates/larp-gpu/src/pipeline/make.rs
+index 7e395f9..54d1108 100644
+--- a/crates/larp-gpu/src/pipeline/make.rs
++++ b/crates/larp-gpu/src/pipeline/make.rs
+@@ -1605,11 +1605,39 @@ pub(crate) fn created(p: Pending) -> Arc<Pending> {
+     if SHUTDOWN.load(Ordering::Acquire) {
+         return shared(p);
+     }
++    let env_on = |name: &str| {
++        std::env::var(name).is_ok_and(|value| {
++            matches!(
++                value.trim().to_ascii_lowercase().as_str(),
++                "1" | "true" | "yes" | "on"
++            )
++        })
++    };
++    let on_demand_all = std::env::var("LARP_PIPELINE_ON_DEMAND")
++        .is_ok_and(|value| value.trim().eq_ignore_ascii_case("all"));
++    let on_demand = on_demand_all || env_on("LARP_PIPELINE_ON_DEMAND");
++    let skip_listed = on_demand || env_on("LARP_SKIP_PIPELINE_WARMUP");
+     static LISTED: std::sync::Once = std::sync::Once::new();
+-    LISTED.call_once(listed);
++    static MANIFEST: std::sync::Once = std::sync::Once::new();
++    if skip_listed {
++        MANIFEST.call_once(super::manifest::load);
++        LISTED_QUEUED.store(true, Ordering::Relaxed);
++    } else {
++        LISTED.call_once(listed);
++    }
+     CREATED[usize::from(p.computes())].fetch_add(1, Ordering::Relaxed);
+     let p = shared(p);
+-    queue(&p);
++    if !on_demand_all {
++        let essential = p.lasting()
++            || p.shaders.iter().any(|s| s.cull)
++            || p.graphics
++                .as_deref()
++                .or_else(|| p.base.as_ref().and_then(|b| b.graphics.as_deref()))
++                .is_some_and(GraphicsState::screen_pass);
++        if !on_demand || essential {
++            queue(&p);
++        }
++    }
+     p
+ }
+ 
+diff --git a/crates/larp-gpu/src/pipeline/manifest.rs b/crates/larp-gpu/src/pipeline/manifest.rs
+index afe16a7..f9c3385 100644
+--- a/crates/larp-gpu/src/pipeline/manifest.rs
++++ b/crates/larp-gpu/src/pipeline/manifest.rs
+@@ -55,6 +55,8 @@ const RUNTIME_ONLY: &[&str] = &[
+     "LARP_KEEP_GRAPHICS_PIPELINES",
+     "LARP_KEEP_DRAWN_PIPELINES",
+     "LARP_KEEP_WORLD_LOAD",
++    "LARP_SKIP_PIPELINE_WARMUP",
++    "LARP_PIPELINE_ON_DEMAND",
+     "LARP_QUAD_PREWARM",
+     "LARP_QUAD_VARIANT_WAIT",
+     "LARP_DRAWN_PIPELINE_LIMIT",

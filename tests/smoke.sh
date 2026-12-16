@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+t=$(mktemp -d); trap 'rm -rf -- "$t"' EXIT
+bash -n run.sh
+bash -n tools/watch-vram.sh
+node --check tools/save.cjs
+node --check tools/undo-tourist.cjs
+mkdir "$t/source"
+echo fixture >"$t/source/0"
+python3 tools/snapshot.py "$t/source" "$t/copy"
+cmp "$t/source/0" "$t/copy/0"
+if python3 tools/snapshot.py "$t/source" "$t/copy" 2>/dev/null; then exit 1; fi
+printf '%s\n' 'MXS-202' 'Xid (PCI:0000:01:00): 109' 'times between presents longest 154.3;' | python3 tools/diagnose.py - >"$t/report"
+grep -q '109 1' "$t/report"; grep -q '154.3' "$t/report"
+export MINIXS_EXE="$t/Test App.exe" GAME_EXE="$t/Title.exe"
+touch "$MINIXS_EXE" "$GAME_EXE"
+./run.sh --dry-run >"$t/command"
+grep -q LARP_NVIDIA_SHADOW_REPLACE=0 "$t/command"
+! grep -q LARP_PIPELINE_ON_DEMAND "$t/command" || exit 1
+PIPELINES=patched ./run.sh --dry-run | grep -q LARP_PIPELINE_ON_DEMAND=1
+echo 'Smoke tests passed'
