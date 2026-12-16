@@ -1,0 +1,94 @@
+name: Build and release AppImage
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: appimage-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: '3'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - name: Fetch exact source archive (no Git transport)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" > "$RUNNER_TEMP/source.tar.gz"
+          tar -xzf "$RUNNER_TEMP/source.tar.gz" --strip-components=1
+      - name: Check version and public build inputs
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, re, tomllib
+          p = pathlib.Path('launcher')
+          version = tomllib.loads((p/'Cargo.toml').read_text())['package']['version']
+          if not re.fullmatch(r'\d+\.\d+\.\d+', version) or json.loads((p/'tauri.conf.json').read_text())['version'] != version:
+              raise SystemExit('Expected identical numeric versions in Cargo.toml and tauri.conf.json')
+          if os.environ['GITHUB_EVENT_NAME'] == 'push' and os.environ['GITHUB_REF_NAME'] != 'v'+version:
+              raise SystemExit('Release tag must match launcher version v'+version)
+          if any(pathlib.Path('.').rglob('*.torrent')) or os.getenv('LAUNCHER_TORRENT'):
+              raise SystemExit('Public build must not contain torrents')
+          PY
+          bash tests/smoke.sh
+          node --check launcher/ui/app.js
+      - name: Install build dependencies and fetch matching aria2 source
+        run: |
+          sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends aria2 squashfs-tools libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev pkg-config build-essential
+          mkdir "$RUNNER_TEMP/aria-source"
+          cd "$RUNNER_TEMP/aria-source"
+          apt-get source --download-only "aria2=$(dpkg-query -W -f='${source:Version}' aria2)"
+          echo "ARIA_SOURCE=$PWD" >> "$GITHUB_ENV"
+      - name: Verify AppImage runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh api -H 'Accept: application/octet-stream' repos/AppImage/type2-runtime/releases/assets/657374641 > runtime
+          echo '617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  runtime' | sha256sum -c -
+          echo "RUNTIME=$PWD/runtime" >> "$GITHUB_ENV"
+      - name: Test, package and smoke-test public build
+        run: |
+          unset LAUNCHER_TORRENT
+          export RUSTFLAGS="--remap-path-prefix=$HOME=/build"
+          cargo test --manifest-path launcher/Cargo.toml --locked --release
+          ./launcher/package.sh
+          cd launcher/dist
+          sha256sum -c MiniXS-Hub-x86_64.AppImage.sha256
+          ./MiniXS-Hub-x86_64.AppImage --appimage-extract-and-run --check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-x86_64
+          if-no-files-found: error
+          path: |
+            launcher/dist/MiniXS-Hub-x86_64.AppImage
+            launcher/dist/MiniXS-Hub-x86_64.AppImage.sha256
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-x86_64
+      - name: Publish tag and verified files without replacing an existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c MiniXS-Hub-x86_64.AppImage.sha256
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "MiniXS Hub $GITHUB_REF_NAME · Linux x86_64" --generate-notes \
+            --notes '公开版不含游戏、种子、Wine 或 MiniXS。下载后执行 chmod +x MiniXS-Hub-x86_64.AppImage，必要时使用 --appimage-extract-and-run。' \
+            MiniXS-Hub-x86_64.AppImage MiniXS-Hub-x86_64.AppImage.sha256
