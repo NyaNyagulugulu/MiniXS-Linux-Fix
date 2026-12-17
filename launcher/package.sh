@@ -5,7 +5,11 @@ cd "$(dirname "$0")"
 : "${ARIA_SOURCE:?Set ARIA_SOURCE to the directory containing matching aria2 source archives}"
 : "${ARIA_BIN:=/usr/bin/aria2c}" "${ARIA_LIB:=/usr/lib/x86_64-linux-gnu/libaria2.so.0}"
 : "${ARIA_LICENSE:=/usr/share/doc/aria2/copyright}" "${SQUASH:=mksquashfs}"
-if [[ -n ${ENGINE_EXE:-} ]];then
+if [[ ${HUB_RELEASE:-0} == 1 ]];then
+  : "${LAUNCHER_TORRENT:?Release builds require a seed}"
+  [[ -s $LAUNCHER_TORRENT && -z ${ENGINE_EXE:-} ]] || exit 2
+  name=MiniXS-Hub-x86_64.AppImage
+elif [[ -n ${ENGINE_EXE:-} ]];then
   name=MiniXS-Hub-All-in-One-x86_64.AppImage
 elif [[ -n ${LAUNCHER_TORRENT:-} ]];then
   name=MiniXS-Hub-Local-x86_64.AppImage

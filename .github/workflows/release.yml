@@ -35,10 +35,24 @@ jobs:
           if os.environ['GITHUB_EVENT_NAME'] == 'push' and os.environ['GITHUB_REF_NAME'] != 'v'+version:
               raise SystemExit('Release tag must match launcher version v'+version)
           if any(pathlib.Path('.').rglob('*.torrent')) or os.getenv('LAUNCHER_TORRENT') or os.getenv('ENGINE_EXE'):
-              raise SystemExit('Public build must not contain torrents')
+              raise SystemExit('Do not commit torrent files or override the approved build inputs')
           PY
           bash tests/smoke.sh
           node --check launcher/ui/app.js
+      - name: Prepare pinned release seed
+        env:
+          HUB_SEED_1: ${{ secrets.HUB_SEED_1 }}
+          HUB_SEED_2: ${{ secrets.HUB_SEED_2 }}
+          HUB_SEED_3: ${{ secrets.HUB_SEED_3 }}
+          HUB_SEED_4: ${{ secrets.HUB_SEED_4 }}
+          HUB_SEED_5: ${{ secrets.HUB_SEED_5 }}
+          HUB_SEED_6: ${{ secrets.HUB_SEED_6 }}
+          HUB_SEED_7: ${{ secrets.HUB_SEED_7 }}
+          HUB_SEED_8: ${{ secrets.HUB_SEED_8 }}
+          HUB_SEED_9: ${{ secrets.HUB_SEED_9 }}
+        run: |
+          python3 launcher/release_seed.py "$RUNNER_TEMP/release.torrent"
+          echo "LAUNCHER_TORRENT=$RUNNER_TEMP/release.torrent" >> "$GITHUB_ENV"
       - name: Install build dependencies and fetch matching aria2 source
         run: |
           sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
@@ -58,13 +72,17 @@ jobs:
           echo "RUNTIME=$PWD/runtime" >> "$GITHUB_ENV"
       - name: Test, package and smoke-test public build
         run: |
-          unset LAUNCHER_TORRENT
+          : "${LAUNCHER_TORRENT:?Missing release torrent}"
+          export HUB_RELEASE=1
           export RUSTFLAGS="--remap-path-prefix=$HOME=/build"
           cargo test --manifest-path launcher/Cargo.toml --locked --release
           ./launcher/package.sh
           cd launcher/dist
           sha256sum -c MiniXS-Hub-x86_64.AppImage.sha256
           ./MiniXS-Hub-x86_64.AppImage --appimage-extract-and-run --check
+          ./MiniXS-Hub-x86_64.AppImage --appimage-extract >/dev/null
+          python3 ../release_seed.py "$LAUNCHER_TORRENT" squashfs-root/usr/bin/minixs-hub
+          LD_LIBRARY_PATH=squashfs-root/usr/lib squashfs-root/usr/bin/aria2c --no-conf=true --show-files "$LAUNCHER_TORRENT" >/dev/null
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-x86_64
@@ -90,5 +108,5 @@ jobs:
           sha256sum -c MiniXS-Hub-x86_64.AppImage.sha256
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "MiniXS Hub $GITHUB_REF_NAME · Linux x86_64" --generate-notes \
-            --notes '公开版不含游戏、种子、Wine 或 MiniXS。下载后执行 chmod +x MiniXS-Hub-x86_64.AppImage，必要时使用 --appimage-extract-and-run。' \
+            --notes '已内置 BT 种子和 aria2，点击开始下载即可。仅限有权获取及分享的用户；传输可能上传分片并公开 IP。不含游戏主程序、Wine 或 MiniXS。下载后执行 chmod +x MiniXS-Hub-x86_64.AppImage，必要时使用 --appimage-extract-and-run。' \
             MiniXS-Hub-x86_64.AppImage MiniXS-Hub-x86_64.AppImage.sha256
