@@ -22,7 +22,6 @@ fn err(e: std::io::Error) -> String {
 #[derive(Serialize, Deserialize, Clone)]
 struct Config {
     game: String,
-    runner: String,
     wine: String,
     folder: String,
     fps: String,
@@ -45,11 +44,14 @@ struct App {
     bt: Mutex<Transfer>,
     game: Mutex<Option<Child>>,
 }
-fn engine() -> Option<String> {
-    env::var_os("HUB_ENGINE")
+fn engine() -> Result<String> {
+    let path = env::var_os("HUB_ENGINE")
         .map(PathBuf::from)
-        .filter(|p| !SEED.is_empty() && p.is_absolute() && p.is_file())
-        .map(|p| pathstr(&p))
+        .filter(|p| p.is_absolute() && p.is_file())
+        .ok_or_else(|| {
+            "内置 MiniXS 运行时不可用，请使用完整 AppImage 或设置 HUB_ENGINE".to_string()
+        })?;
+    Ok(pathstr(&path))
 }
 fn pathstr(p: &Path) -> String {
     p.to_string_lossy().to_string()
@@ -58,7 +60,7 @@ fn valid(c: &Config) -> Result<()> {
     if !["30", "40", "60", "90", "120", "144"].contains(&c.fps.as_str())
         || !["off", "2x", "3x", "4x"].contains(&c.fg.as_str())
         || !["dlss", "mvfg", "fsr"].contains(&c.generator.as_str())
-        || !["default", "patched", "async"].contains(&c.mode.as_str())
+        || !["default", "async"].contains(&c.mode.as_str())
         || !(1024..=65536).contains(&c.budget)
     {
         return Err("请检查帧率、渲染模式及显存预算".into());
@@ -90,7 +92,6 @@ fn init(a: State<App>) -> Value {
         .unwrap_or_else(|| pathstr(&home.join("Downloads")));
     let mut c = Config {
         game: String::new(),
-        runner: String::new(),
         wine: find_wine(),
         folder: downloads,
         fps: "30".into(),
@@ -124,21 +125,6 @@ fn init(a: State<App>) -> Value {
             }
         }
     }
-    for var in ["APPIMAGE", "MINIXS_EXE"] {
-        if let Some(path) = env::var_os(var) {
-            let f = Path::new(&path);
-            if var == "MINIXS_EXE" && f.is_file() {
-                c.runner = pathstr(f)
-            } else if let Some(dir) = f.parent() {
-                for n in ["MiniXS.exe", "MiniXS-v2.2.1.exe"] {
-                    if dir.join(n).is_file() {
-                        c.runner = pathstr(&dir.join(n));
-                        break;
-                    }
-                }
-            }
-        }
-    }
     if let Some(p) = env::var_os("GAME_EXE") {
         c.game = pathstr(Path::new(&p))
     }
@@ -148,12 +134,6 @@ fn init(a: State<App>) -> Value {
     if let Ok(data) = fs::read(a.root.join("config.json")) {
         if let Ok(old) = serde_json::from_slice(&data) {
             c = old;
-        }
-    }
-    if let Some(exe) = engine() {
-        c.runner = exe;
-        if c.mode == "patched" {
-            c.mode = "default".into()
         }
     }
     if !Path::new(&c.folder).is_dir() {
@@ -170,7 +150,7 @@ fn init(a: State<App>) -> Value {
             c.game = pathstr(&game)
         }
     }
-    json!({"bundled":engine().is_some(),"cfg":c,"name":meta["name"],"embedded":!SEED.is_empty(),"total":meta["total"],"count":meta["files"].as_object().map(|o|o.len()),"version":env!("CARGO_PKG_VERSION")})
+    json!({"cfg":c,"name":meta["name"],"embedded":!SEED.is_empty(),"total":meta["total"],"count":meta["files"].as_object().map(|o|o.len()),"version":env!("CARGO_PKG_VERSION")})
 }
 #[tauri::command]
 fn store(a: State<App>, cfg: Config) -> Result<()> {
@@ -227,20 +207,18 @@ fn status(a: State<App>, cfg: Config) -> Value {
     } else {
         0
     };
-    json!({"ready":([&cfg.game,&cfg.runner,&cfg.wine].map(|v|Path::new(v).is_file())),"running":running(&a),"matches":hits,"status":bt.status,"stats":stats,"busy":active,"space":fs2::available_space(base).ok(),"folder":bt.folder,"resume":fs::read_to_string(base.join(".minixs-hub-partial")).ok().as_deref().is_some_and(|k| Some(k)==meta["key"].as_str()),"target":pathstr(&dir)})
+    json!({"ready":([&cfg.game,&cfg.wine].map(|v|Path::new(v).is_file())),"running":running(&a),"matches":hits,"status":bt.status,"stats":stats,"busy":active,"space":fs2::available_space(base).ok(),"folder":bt.folder,"resume":fs::read_to_string(base.join(".minixs-hub-partial")).ok().as_deref().is_some_and(|k| Some(k)==meta["key"].as_str()),"target":pathstr(&dir)})
 }
 #[tauri::command]
-fn launch(a: State<App>, mut cfg: Config) -> Result<()> {
-    if let Some(exe) = engine() {
-        cfg.runner = exe;
-    }
+fn launch(a: State<App>, cfg: Config) -> Result<()> {
+    let exe = engine()?;
     if running(&a) || a.bt.lock().unwrap().child.is_some() {
         return Err("请先结束当前任务".into());
     }
     save(&a, &cfg)?;
-    for p in [&cfg.game, &cfg.runner, &cfg.wine] {
+    for p in [&cfg.game, &cfg.wine] {
         if !Path::new(p).is_absolute() || !Path::new(p).is_file() {
-            return Err("请先选择游戏、MiniXS 和 Wine 文件".into());
+            return Err("请先选择游戏和 Wine 文件".into());
         }
     }
     let log = fs::File::create(a.root.join("launch.log")).map_err(err)?;
@@ -279,12 +257,10 @@ fn launch(a: State<App>, mut cfg: Config) -> Result<()> {
                 r"C:\users\steamuser\AppData\Local\victory-minixs\cache",
             );
     }
-    if engine().is_some() {
-        launch.env("MINIXS_QUEUE_LIMIT", "64");
-    }
+    launch.env("MINIXS_QUEUE_LIMIT", "64");
     let child = launch
         .args(["-c", SH])
-        .env("MINIXS_EXE", cfg.runner)
+        .env("MINIXS_EXE", exe)
         .env("GAME_EXE", cfg.game)
         .env("WINE_BIN", cfg.wine)
         .env("FPS", cfg.fps)
@@ -477,6 +453,10 @@ fn logs() -> Result<()> {
 }
 fn main() {
     use tauri::Manager;
+    if let Err(error) = engine() {
+        eprintln!("MiniXS Hub: {error}");
+        std::process::exit(2);
+    }
     let mut root = env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(env::var_os("HOME").unwrap()).join(".config"))

@@ -41,7 +41,7 @@ bash tests/smoke.sh
 - `run.sh --dry-run` 的默认参数与 `PIPELINES=patched` 参数；
 - `tests/bootstrap.sh` 模拟的 AppImage 下载、摘要校验、缓存复用与损坏包拒绝。
 
-发布流程还会在 GitHub Actions 中运行 `bash tests/smoke.sh`、`node --check launcher/ui/app.js`、Rust 测试、AppImage 打包、`--check`、内置种子校验和 aria2 校验。
+发布流程还会在 GitHub Actions 中运行 `bash tests/smoke.sh`、`node --check launcher/ui/app.js`、Rust 测试、引擎包与种子校验、AppImage 打包、`--check`，以及打包后的 MiniXS 运行时清单和 aria2 校验。
 
 ## 实机复测方法
 

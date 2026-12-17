@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Build-time allowlist. Never copy a working game folder or its user configuration.
+# Build the verified engine bundle consumed by package.sh.
+# Never copies a working game folder, personal configuration or saves.
 set -euo pipefail
-: "${LAUNCHER_TORRENT:?Supply a local seed for the full build}"
 : "${ENGINE_SOURCE:?Set ENGINE_SOURCE to the matching MiniXS source tree}"
-: "${ENGINE_EXE:?Set ENGINE_EXE to the MiniXS executable}"
+: "${ENGINE_EXE:?Set ENGINE_EXE to the compiled MiniXS executable}"
 : "${ENGINE_LIBS:?Set ENGINE_LIBS to the prepared Wine runtime directory}"
-app=$1
-dst="$app/usr/share/minixs"
-mkdir -p "$dst" "$app/usr/share/src"
+out=${1:?Usage: bundle-engine.sh OUTPUT_DIR}
+[[ ! -e $out ]] || { echo "Output already exists: $out" >&2; exit 2; }
+dst="$out/minixs"
+mkdir -p "$dst"
 install -m 755 "$ENGINE_EXE" "$dst/MiniXS.exe"
 for file in d3d12.dll d3d12core.dll d3dcompiler_47.dll dxcompiler.dll dxgi.dll \
     libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll libvkd3d{,-shader,-utils}-1.dll \
@@ -16,7 +17,8 @@ for file in d3d12.dll d3d12core.dll d3dcompiler_47.dll dxcompiler.dll dxgi.dll \
   install -Dm644 "$ENGINE_LIBS/$file" "$dst/$file"
 done
 cp "$ENGINE_SOURCE/NOTICE" "$ENGINE_SOURCE/LICENSE" "$dst/"
-tar -C "$ENGINE_SOURCE" --exclude=.git --exclude=target --exclude='*.torrent' -czf "$app/usr/share/src/minixs-source.tar.gz" \
+tar -C "$ENGINE_SOURCE" --exclude=.git --exclude=target --exclude='*.torrent' -czf "$out/minixs-source.tar.gz" \
   Cargo.toml Cargo.lock LICENSE NOTICE README.md rust-toolchain.toml .cargo apps crates locales shaders xtask
-(cd "$dst"; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$app/usr/share/engine.sha256"
-cp engine-cache.sh "$app/usr/bin/engine-cache"
+(cd "$dst"; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$out/engine.sha256"
+(cd "$dst" && sha256sum -c --quiet ../engine.sha256)
+echo "Engine bundle ready: $out"

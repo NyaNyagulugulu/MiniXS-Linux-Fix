@@ -34,8 +34,8 @@ jobs:
               raise SystemExit('Expected identical numeric versions in Cargo.toml and tauri.conf.json')
           if os.environ['GITHUB_EVENT_NAME'] == 'push' and os.environ['GITHUB_REF_NAME'] != 'v'+version:
               raise SystemExit('Release tag must match launcher version v'+version)
-          if any(pathlib.Path('.').rglob('*.torrent')) or os.getenv('LAUNCHER_TORRENT') or os.getenv('ENGINE_EXE'):
-              raise SystemExit('Do not commit torrent files or override the approved build inputs')
+          if any(pathlib.Path('.').rglob('*.torrent')) or any(pathlib.Path('.').rglob('minixs-engine*.tar.zst')) or os.getenv('LAUNCHER_TORRENT') or os.getenv('ENGINE_BUNDLE'):
+              raise SystemExit('Do not commit torrent/engine bundles or override the approved build inputs')
           PY
           bash tests/smoke.sh
           node --check launcher/ui/app.js
@@ -70,10 +70,21 @@ jobs:
           gh api -H 'Accept: application/octet-stream' repos/AppImage/type2-runtime/releases/assets/657374641 > runtime
           echo '617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  runtime' | sha256sum -c -
           echo "RUNTIME=$PWD/runtime" >> "$GITHUB_ENV"
+      - name: Fetch verified MiniXS engine bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/engine-download" "$RUNNER_TEMP/engine"
+          gh release download engine-v2.2.1-queue64 --repo "$GITHUB_REPOSITORY" \
+            --pattern 'minixs-engine-v2.2.1-queue64.tar.zst*' --dir "$RUNNER_TEMP/engine-download"
+          cd "$RUNNER_TEMP/engine-download"
+          echo 'ff4678401401d8f98874c36421274ef29a3671d0c87df8769159b2d62fc28029  minixs-engine-v2.2.1-queue64.tar.zst' | sha256sum -c -
+          tar --zstd -xf minixs-engine-v2.2.1-queue64.tar.zst -C "$RUNNER_TEMP/engine"
+          (cd "$RUNNER_TEMP/engine/minixs" && sha256sum -c --quiet ../engine.sha256)
+          echo "ENGINE_BUNDLE=$RUNNER_TEMP/engine" >> "$GITHUB_ENV"
       - name: Test, package and smoke-test public build
         run: |
-          : "${LAUNCHER_TORRENT:?Missing release torrent}"
-          export HUB_RELEASE=1
+          : "${LAUNCHER_TORRENT:?Missing release torrent}" "${ENGINE_BUNDLE:?Missing engine bundle}"
           export RUSTFLAGS="--remap-path-prefix=$HOME=/build"
           cargo test --manifest-path launcher/Cargo.toml --locked --release
           ./launcher/package.sh
@@ -81,6 +92,8 @@ jobs:
           sha256sum -c MiniXS-Hub-x86_64.AppImage.sha256
           ./MiniXS-Hub-x86_64.AppImage --appimage-extract-and-run --check
           ./MiniXS-Hub-x86_64.AppImage --appimage-extract >/dev/null
+          test -x squashfs-root/usr/share/minixs/MiniXS.exe
+          (cd squashfs-root/usr/share/minixs && sha256sum -c --quiet ../engine.sha256)
           python3 ../release_seed.py "$LAUNCHER_TORRENT" squashfs-root/usr/bin/minixs-hub
           LD_LIBRARY_PATH=squashfs-root/usr/lib squashfs-root/usr/bin/aria2c --no-conf=true --show-files "$LAUNCHER_TORRENT" >/dev/null
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -108,5 +121,5 @@ jobs:
           sha256sum -c MiniXS-Hub-x86_64.AppImage.sha256
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "MiniXS Hub $GITHUB_REF_NAME · Linux x86_64" --generate-notes \
-            --notes '已内置 BT 种子和 aria2，点击开始下载即可。仅限有权获取及分享的用户；传输可能上传分片并公开 IP。不含游戏主程序、Wine 或 MiniXS。下载后执行 chmod +x MiniXS-Hub-x86_64.AppImage，必要时使用 --appimage-extract-and-run。' \
+            --notes '已内置 MiniXS v2.2.1（Queue 64）、BT 种子和 aria2。选择游戏程序与 Wine 后即可下载并启动，无需手动选择 MiniXS。仅限有权获取及分享的用户；传输可能上传分片并公开 IP。不含游戏主程序或 Wine。下载后执行 chmod +x MiniXS-Hub-x86_64.AppImage，必要时使用 --appimage-extract-and-run。' \
             MiniXS-Hub-x86_64.AppImage MiniXS-Hub-x86_64.AppImage.sha256

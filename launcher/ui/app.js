@@ -31,7 +31,7 @@ const options = {
   fps: ["帧率上限", "30", "40", "60", "90", "120", "144"],
   fg: ["帧生成倍率", "off", "2x", "3x", "4x"],
   generator: ["帧生成器", "dlss", "mvfg", "fsr"],
-  mode: ["管线编译", "default", "async", "patched"],
+  mode: ["管线编译", "default", "async"],
   budget: ["显存预算 (MiB)"],
 };
 function row(text, parent) {
@@ -61,8 +61,6 @@ async function refresh() {
     const s = (last = await invoke("status", { cfg }));
     Object.entries(fields).forEach(([key, v], i) => {
       v.path.textContent = cfg[key] || "尚未选择";
-      if (key === "runner" && meta.bundled)
-        v.path.textContent = "已内置 · MiniXS 2.2.1 · Queue 64";
       v.path.title = cfg[key];
       v.mark.className = s.ready[i] ? "ok" : "bad";
       v.mark.textContent = s.ready[i] ? "✓" : "!";
@@ -143,7 +141,6 @@ async function boot() {
   showMeta();
   for (const [key, name] of Object.entries({
     game: "游戏程序",
-    runner: "MiniXS",
     wine: "Wine",
   })) {
     let d = row(name, "paths");
@@ -152,7 +149,6 @@ async function boot() {
       mark = document.createElement("b");
     btn.textContent = "选择";
     btn.onclick = () => select(key);
-    if (meta.bundled && key === "runner") btn.hidden = true;
     d.append(path, mark, btn);
     fields[key] = { path, mark, btn };
   }
@@ -162,9 +158,7 @@ async function boot() {
       opts.length ? "select" : "input",
     ));
     if (opts.length) {
-      for (const value of opts.filter(
-        (x) => !(meta.bundled && x === "patched"),
-      ))
+      for (const value of opts)
         node.add(
           new Option(
             {

@@ -26,7 +26,7 @@ FUSE 可用时也可以直接双击。系统没有 FUSE 时使用 AppImage 的�
 ./MiniXS-Hub-x86_64.AppImage --appimage-extract-and-run --check
 ```
 
-它检查启动器的动态库依赖及内置 aria2；内置 MiniXS 运行时的一体包还会校验运行时清单。
+它检查内置 MiniXS 运行时清单、启动器的动态库依赖及内置 aria2。
 
 ## 运行要求
 
@@ -36,8 +36,8 @@ FUSE 可用时也可以直接双击。系统没有 FUSE 时使用 AppImage 的�
 | 图形依赖 | GTK 3、WebKitGTK 4.1 |
 | 引导与脚本 | Python 3、Bash、curl；使用 `start.sh` 时需要，Python 3 也用于校验本地 `.torrent` 元数据 |
 | 辅助命令 | procps、util-linux、xdg-utils，用于进程检查、目录检测和打开日志目录 |
-| 官方发行包 | 从 v0.1.2 起内置 aria2 与 BT 种子，无需另装 aria2 或手动导入种子 |
-| 需自备 | MiniXS、游戏主程序、Wine、显卡驱动；一体包才自带 MiniXS 运行时，任何包都不含游戏主程序或 Wine |
+| 官方发行包 | 从 v0.1.3 起内置 MiniXS v2.2.1（Queue 64）、aria2 与 BT 种子，无需另装 MiniXS 或 aria2，无需手动导入种子或选择 MiniXS |
+| 需自备 | 游戏主程序、Wine 与显卡驱动 |
 
 Ubuntu 上可安装常用依赖：
 
@@ -66,16 +66,16 @@ bash start.sh --check  # 仅检查运行环境
 
 ### 游戏库
 
-选择自己安装的游戏主程序、MiniXS 可执行文件和 Wine，并设置帧率、帧生成、管线模式和显存预算后启动。日志通过主页右上方的日志按钮打开。
+启动器固定使用内置的 MiniXS v2.2.1（Queue 64）。选择自己安装的游戏主程序和 Wine，并设置帧率、帧生成、管线模式和显存预算后启动。日志通过主页右上方的日志按钮打开。
 
-- `GAME_EXE`、`MINIXS_EXE`、`WINE_BIN` 可作为首次启动的路径默认值，已有的 `config.json` 会覆盖这些默认值。
+- `GAME_EXE`、`WINE_BIN` 可作为首次启动的路径默认值，已有的 `config.json` 会覆盖这些默认值。
 - `WINEPREFIX` 始终从环境变量读取（未设置时为 `~/.wine`）；请让启动器使用与游戏及存档相同的 Wine 前缀。
-- 游戏启动后使用与命令行脚本相同的 `run.sh` 参数；`patched` 按需模式需要先构建带 `patches/on-demand.patch` 的 MiniXS。
+- 游戏通过 `run.sh` 使用内置运行时启动，并固定传入 `MINIXS_QUEUE_LIMIT=64`；界面提供标准预热与实验性异步编译。
 - 启动器不保证解决 NVIDIA Xid 109，首次管线预热仍可能需要数分钟。
 
 ### 下载管理
 
-从 v0.1.2 起，官方发行包内置 BT 下载引擎与种子，无需再选择或导入种子。
+从 v0.1.3 起，官方发行包内置 MiniXS 运行时、BT 下载引擎与种子，无需选择 MiniXS、选择或导入种子。
 
 1. 在有权下载和分享的前提下，选择空间充足的空目录。
 2. 点击「开始下载」。下载期间可能上传分片并向节点公开 IP；完成下载后停止做种。
@@ -87,11 +87,10 @@ bash start.sh --check  # 仅检查运行环境
 
 ### 启动设置
 
-启动界面可选择帧率（30/40/60/90/120/144）、帧生成（`off`/`2x`/`3x`/`4x`）、帧生成器（`dlss`/`mvfg`/`fsr`）、管线模式（`default`/`async`/`patched`）以及 `1024–65536` MiB 的显存预算。
+启动界面可选择帧率（30/40/60/90/120/144）、帧生成（`off`/`2x`/`3x`/`4x`）、帧生成器（`dlss`/`mvfg`/`fsr`）、管线模式（`default`/`async`）以及 `1024–65536` MiB 的显存预算。
 
 - 标准模式可能长时间预热，不能只凭菜单帧率判断管线已就绪。
 - 异步模式使用 8 ms 等待预算，可能短暂缺少绘制。
-- 按需模式需要自行构建带 `patches/on-demand.patch` 的 MiniXS；使用内置引擎的一体包会禁用该模式。
 - 实际帧生成倍率以日志为准。
 
 ### 存档管理
@@ -127,50 +126,56 @@ drive_c/users/*/AppData/Local/victory/data/*/saves
 ```bash
 cargo test --release --locked
 cargo build --release --locked
-./target/release/minixs-hub
+HUB_ENGINE=/absolute/path/to/MiniXS.exe ./target/release/minixs-hub
 ```
 
-开发版下载使用 `PATH` 中的 `aria2c`，默认编译不内嵌种子；此时配置目录为 `minixs-hub/`，需要用户自行导入非私有 v1 `.torrent` 文件。
+从源码直接运行时，必须通过 `HUB_ENGINE` 指向已编译的 MiniXS 可执行文件；AppImage 的 AppRun 会自动从内置运行时缓存设置该变量。开发版下载使用 `PATH` 中的 `aria2c`，默认编译不内嵌种子；此时配置目录为 `minixs-hub/`，需要用户自行导入非私有 v1 `.torrent` 文件。
 
 要为自有内容构建带种子的本地版本，把 `LAUNCHER_TORRENT` 指向 `.torrent` 的绝对路径。构建脚本会用 `metadata.py` 校验种子格式与文件清单，再把种子嵌入可执行文件；该模式配置目录为 `minixs-hub-local/`。种子会明文嵌入本地包，可被提取，切勿公开含私密信息或凭据的版本。
 
 ## 打包 AppImage
 
-打包需要：
+`package.sh` 生成内置 MiniXS 运行时的 `MiniXS-Hub-x86_64.AppImage`。打包需要：
 
 - `squashfs-tools`、`mksquashfs`；
 - `RUNTIME`：已验证的 [AppImage type2-runtime](https://github.com/AppImage/type2-runtime) x86_64 可执行文件路径；
 - `ARIA_SOURCE`：与打包 aria2 版本对应的 `aria2_*.orig.tar.*` 和 `aria2_*.debian.tar.*` 所在目录；
-- aria2 可执行文件与共享库（默认 `/usr/bin/aria2c`、`/usr/lib/x86_64-linux-gnu/libaria2.so.0`，可用 `ARIA_BIN`、`ARIA_LIB` 覆盖）。
+- aria2 可执行文件与共享库（默认 `/usr/bin/aria2c`、`/usr/lib/x86_64-linux-gnu/libaria2.so.0`，可用 `ARIA_BIN`、`ARIA_LIB` 覆盖）；
+- `ENGINE_BUNDLE`：包含 `minixs/`、`engine.sha256` 和 `minixs-source.tar.gz` 的引擎包目录。
 
-运行 `./package.sh`，产物输出到 `launcher/dist/`。脚本会：
-
-- 打包 `minixs-hub` 与 aria2，并把 libaria2 依赖的 libxml2/ICU 一并放入包内 `usr/lib`，不覆盖系统 WebKit 的依赖；
-- 在 `usr/share/src/` 和 `usr/share/licenses/` 附带 aria2 源码、许可与第三方版权说明；
-- 生成 AppImage 与同名 `.sha256` 校验文件。
-
-不指定 `LAUNCHER_TORRENT` 时得到不内嵌种子的本地开发包，文件名仍为 `MiniXS-Hub-x86_64.AppImage`；它不应当作正式发行包发布。
-
-### 本地一体包
-
-要将自备并有权使用的 MiniXS 运行时和种子放入同一文件，除上述 `RUNTIME`、`ARIA_SOURCE` 外，再设置以下四项。不要将本地包或种子提交到公开仓库。
+`LAUNCHER_TORRENT` 可选；指向经授权的 `.torrent` 绝对路径时，构建会校验并把种子嵌入可执行文件，得到完整公开发行包形态。
 
 ```bash
-export LAUNCHER_TORRENT=/path/to/authorized.torrent
-export ENGINE_SOURCE=/path/to/matching/MiniXS-source
-export ENGINE_EXE=/path/to/compiled/MiniXS.exe
-export ENGINE_LIBS=/path/to/runtime-directory
+export ENGINE_BUNDLE=/path/to/engine-bundle
+export LAUNCHER_TORRENT=/path/to/authorized.torrent  # 可选：嵌入种子
 ./package.sh
 ```
 
-产物名为 `MiniXS-Hub-All-in-One-x86_64.AppImage`。
+运行 `./package.sh`，产物输出到 `launcher/dist/`。脚本会：
 
-- `bundle-engine.sh` 只按允许清单复制 MiniXS 可执行文件、指定图形运行库、许可与源码压缩包，不会打包游戏目录、个人设置或存档；随后为这些文件生成 `engine.sha256` 清单。
+- 打包 `minixs-hub`、内置 MiniXS 运行时与 aria2，并把 libaria2 依赖的 libxml2/ICU 一并放入包内 `usr/lib`，不覆盖系统 WebKit 的依赖；
+- 校验并放入 `engine.sha256`，在 `usr/share/src/` 和 `usr/share/licenses/` 附带 MiniXS/aria2 源码、许可与第三方版权说明；
+- 生成 AppImage 与同名 `.sha256` 校验文件。
+
+不指定 `LAUNCHER_TORRENT` 时得到不内嵌种子的本地开发包；不要把它当作正式发行包发布。
+
+### 生成引擎包
+
+如果要从自备的 v2.2.1 源码和运行库重新生成 `ENGINE_BUNDLE`：
+
+```bash
+export ENGINE_SOURCE=/path/to/matching/MiniXS-source
+export ENGINE_EXE=/path/to/compiled/MiniXS.exe
+export ENGINE_LIBS=/path/to/runtime-directory
+./bundle-engine.sh /path/to/engine-bundle
+```
+
 - 运行时需使用匹配的 v2.2.1 源码、应用 `patches/queue-limit.patch` 并自备编译产物。
-- 首次打开时，`engine-cache.sh` 会把运行时复制到 `${XDG_CACHE_HOME:-~/.cache}/minixs-hub/engines/<清单摘要>/` 并校验，后续启动复用同一缓存。
-- 下载页点击开始即启动 BT，可能同时上传分片；已有游戏文件不会自动覆盖。
-- 游戏主程序、Wine 与系统 GTK/WebKit 仍需另备。
-- `./MiniXS-Hub-All-in-One-x86_64.AppImage --appimage-extract-and-run --check` 会检查包内运行时清单和 aria2。
+- `bundle-engine.sh` 只按允许清单复制 MiniXS 可执行文件、指定图形运行库、许可与源码压缩包，不会打包游戏目录、个人设置或存档；随后生成 `engine.sha256` 清单并校验。
+- `package.sh` 在打包前要求运行时文件完整并通过 `engine.sha256` 校验。
+- 首次打开 AppImage 时，`engine-cache.sh` 会把运行时复制到 `${XDG_CACHE_HOME:-~/.cache}/minixs-hub/engines/<清单摘要>/` 并校验，后续启动复用同一缓存。
+- `./MiniXS-Hub-x86_64.AppImage --appimage-extract-and-run --check` 会检查包内运行时清单、启动器动态库和 aria2。
+- 不要把种子、引擎包或本地 AppImage 提交到公开仓库。
 
 ## 自动发布
 
@@ -180,7 +185,7 @@ export ENGINE_LIBS=/path/to/runtime-directory
 
 ```bash
 # 示例版本；请替换为本次实际版本，并先确认该版本尚未发布
-VERSION=0.1.3
+VERSION=0.1.4
 
 # 修改 launcher/Cargo.toml 与 launcher/tauri.conf.json 中的 version 为 $VERSION
 cargo update --offline --manifest-path launcher/Cargo.toml -p minixs-hub
@@ -197,9 +202,12 @@ git push origin "v$VERSION"
 
 - 标签必须与两个配置文件中的版本一致；不一致或构建失败不会发布 Release。
 - 构建通过后发布 AppImage 和 `.sha256` 文件，不覆盖已有 Release。
-- 不要把种子直接提交到仓库；公开工作流仅接受由仓库 Secrets 提供的种子。
+- 公开工作流从预发布 `engine-v2.2.1-queue64` 下载引擎包，并校验工作流内固定 SHA-256 与包内 `engine.sha256`；不要把引擎包或种子提交到仓库。
+- 种子仅接受由仓库 Secrets 提供；公开工作流不读取本地 `ENGINE_BUNDLE` 覆盖值。
 
-### 内置种子的保护
+### 内置引擎与种子的保护
+
+构建步骤从同一仓库的 `engine-v2.2.1-queue64` 预发布下载 `minixs-engine-v2.2.1-queue64.tar.zst`，核对固定摘要并逐文件校验 `engine.sha256`。打包后再次确认 `usr/share/minixs/MiniXS.exe` 可执行且清单全部通过；缺失或不匹配会阻止发布。
 
 CI 从 `HUB_SEED_1` 至 `HUB_SEED_9` 顺序拼接 Base64 分段（每段 44000 字符，末段可更短），由 `launcher/release_seed.py` 验证固定 SHA-256 和种子元数据；打包后再检查发行包内的 `usr/bin/minixs-hub` 是否包含完整种子。缺失、摘要不符或未内嵌都会阻止发布。
 
@@ -214,4 +222,4 @@ CI 从 `HUB_SEED_1` 至 `HUB_SEED_9` 顺序拼接 Base64 分段（每段 44000 �
 
 ## 许可
 
-MiniXS Hub 按 [GPL-3.0-or-later](../LICENSE) 发布。AppImage 内 aria2 的源码、版权与 GPL 许可文件，以及 libxml2/ICU 的版权说明位于包的 `usr/share/src/` 和 `usr/share/licenses/`。一体包还会附带 MiniXS 的 `LICENSE`、`NOTICE` 与源码压缩包。
+MiniXS Hub 按 [GPL-3.0-or-later](../LICENSE) 发布。AppImage 内的 MiniXS 运行时附带 `LICENSE`、`NOTICE` 位于 `usr/share/minixs/`，源码压缩包位于 `usr/share/src/minixs-source.tar.gz`；aria2 的源码、版权与 GPL 许可文件，以及 libxml2/ICU 的版权说明位于 `usr/share/src/` 和 `usr/share/licenses/`。

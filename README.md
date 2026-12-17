@@ -7,7 +7,7 @@
 ![平台](https://img.shields.io/badge/platform-Linux%20x86__64-lightgrey)
 
 > [!WARNING]
-> 本项目为非官方社区工具，与 MiniXS 上游无关。**目前没有证据表明 NVIDIA Xid 109 已根治。可缓解方案：将显卡驱动版本降级到 595 系列。** 仓库不包含游戏主程序、MiniXS、Wine、存档、签名数据或任何游戏资源；请自备合法来源的文件，并只操作自己有权使用的数据。
+> 本项目为非官方社区工具，与 MiniXS 上游无关。**目前没有证据表明 NVIDIA Xid 109 已根治。可缓解方案：将显卡驱动版本降级到 595 系列。** 仓库源码不包含游戏主程序、Wine、存档、签名数据或游戏资源；v0.1.3 起的发行包内置 MiniXS v2.2.1（Queue 64）运行时并附其许可与源码，但不包含游戏主程序或 Wine。请自备合法来源的文件，并只操作自己有权使用的数据。
 
 ## 快速开始
 
@@ -38,7 +38,7 @@ chmod +x MiniXS-Hub-x86_64.AppImage
 ./MiniXS-Hub-x86_64.AppImage --appimage-extract-and-run --check
 ```
 
-从 v0.1.2 起，正式发行包已内置 aria2 和 BT 种子，无需另装 aria2，也无需手动导入种子；使用发行包不需要 Rust 或 npm，但仍需自备 MiniXS、游戏主程序和 Wine，并安装 GTK 3、WebKitGTK 4.1、Python 3、Bash、curl、procps、util-linux、xdg-utils。官方 CI 在 Ubuntu 24.04 x86_64 上打包，不保证旧发行版兼容。完整运行要求见 [launcher/README.md](launcher/README.md)。
+从 v0.1.3 起，正式发行包已内置 MiniXS v2.2.1（Queue 64）、aria2 和 BT 种子，无需另装 MiniXS 或 aria2，无需手动导入种子，也无需在界面中选择 MiniXS；使用发行包不需要 Rust 或 npm，但仍需自备游戏主程序和 Wine，并安装 GTK 3、WebKitGTK 4.1、Python 3、Bash、curl、procps、util-linux、xdg-utils。官方 CI 在 Ubuntu 24.04 x86_64 上打包，不保证旧发行版兼容。完整运行要求见 [launcher/README.md](launcher/README.md)。
 
 > [!IMPORTANT]
 > BT 下载仅限有权获取和分享的内容。传输会向节点公开 IP 并可能上传分片；下载完成后启动器会停止做种。
@@ -59,7 +59,7 @@ cd MiniXS-Linux-Fix
 
 | 模块 | 位置 | 说明 |
 | --- | --- | --- |
-| 图形启动器 | [`launcher/`](launcher/) | MiniXS Hub：游戏库、BT 下载、启动设置、日志与存档备份/恢复 |
+| 图形启动器 | [`launcher/`](launcher/) | MiniXS Hub：内置 MiniXS 运行时，提供游戏库、BT 下载、启动设置、日志与存档备份/恢复 |
 | 引导脚本 | [`start.sh`](start.sh) | 下载并校验当前版本 AppImage，然后启动图形启动器 |
 | 命令行启动 | [`run.sh`](run.sh) | 直接调用自备的 MiniXS、游戏与 Wine，不依赖图形界面 |
 | Rust 补丁 | [`patches/`](patches/) | 按需管线编译补丁与队列背压阈值补丁 |
@@ -71,9 +71,9 @@ cd MiniXS-Linux-Fix
 
 完整的安装、缓存、目录结构、构建和发布说明见 [launcher/README.md](launcher/README.md)。主要功能：
 
-- **游戏库**：选择游戏程序、MiniXS 可执行文件与 Wine，使用与游戏相同的 Wine 前缀启动。
+- **游戏库**：内置 MiniXS v2.2.1（Queue 64）固定使用；只需选择游戏程序与 Wine，并使用与游戏相同的 Wine 前缀启动。
 - **下载管理**：正式发行版无需导入种子，选择空间充足的空目录后即可开始；暂停后再退出，下次选择同一目录续传。
-- **启动设置**：调整帧率、帧生成、管线模式与显存预算；按需模式需要先给 MiniXS 打补丁。
+- **启动设置**：调整帧率、帧生成、管线模式（标准预热或实验性异步编译）与显存预算。
 - **存档管理**：对唯一匹配的存档目录做整体备份与恢复，恢复前会自动备份当前目录。它不改变游戏剧情逻辑，也不能保证解决下文的医院循环。
 - **日志与版本**：主页右上角日志按钮打开运行日志目录；版本按钮打开 GitHub Releases，不自动安装更新。
 
@@ -201,6 +201,10 @@ node tools/save.cjs complete /path/to/SOURCE /path/to/NEW_COPY C86B8CD3
 
 不需要。直接下载 AppImage 和校验文件即可运行。只有使用 `start.sh`、`run.sh`、源码补丁、诊断/存档工具或自行构建时才需要克隆仓库。
 
+**为什么不再需要选择 MiniXS？**
+
+官方 AppImage 已内置 MiniXS v2.2.1（Queue 64）、aria2 与 BT 种子，启动器只要求选择游戏主程序和 Wine。命令行脚本 `run.sh` 仍可配合自备的 MiniXS 使用。
+
 **为什么 AppImage 打不开，或者缺少动态库？**
 
 先安装 [launcher/README.md](launcher/README.md) 列出的 GTK 3 与 WebKitGTK 4.1 等桌面依赖，并运行 `--appimage-extract-and-run --check` 检查；FUSE 不可用时加 `--appimage-extract-and-run`。官方 CI 在 Ubuntu 24.04 上打包，旧发行版不保证兼容。
@@ -227,4 +231,4 @@ bash tests/smoke.sh
 
 ## 许可与致谢
 
-本项目按 [GPL-3.0-or-later](LICENSE) 发布。补丁基于 Androtim 的 MiniXS 项目；`tools/undo-tourist.cjs` 的无损解析与统计行辅助代码改编自 Ethan Aldrich 的 `storyskip.js`，保留 [MIT 许可](licenses/save-editor-MIT.txt)。AppImage 内打包的 aria2 等第三方组件许可见 [launcher/README.md](launcher/README.md) 及包内 `usr/share/licenses/`。
+本项目按 [GPL-3.0-or-later](LICENSE) 发布。补丁基于 Androtim 的 MiniXS 项目；`tools/undo-tourist.cjs` 的无损解析与统计行辅助代码改编自 Ethan Aldrich 的 `storyskip.js`，保留 [MIT 许可](licenses/save-editor-MIT.txt)。AppImage 内还附带 MiniXS 的许可、NOTICE 与源码压缩包，以及 aria2 等第三方组件许可和源码，位置见 [launcher/README.md](launcher/README.md)。
