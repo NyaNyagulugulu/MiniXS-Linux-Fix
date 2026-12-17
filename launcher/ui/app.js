@@ -31,7 +31,7 @@ const options = {
   fps: ["帧率上限", "30", "40", "60", "90", "120", "144"],
   fg: ["帧生成倍率", "off", "2x", "3x", "4x"],
   generator: ["帧生成器", "dlss", "mvfg", "fsr"],
-  mode: ["管线编译", "default", "async"],
+  mode: ["渲染模式", "safe", "default", "async"],
   budget: ["显存预算 (MiB)"],
 };
 function row(text, parent) {
@@ -75,7 +75,7 @@ async function refresh() {
           ? "已就绪"
           : "需要配置";
     $("profile").textContent =
-      `Series S　·　DLSS　·　${cfg.fps} FPS　·　帧生成 ${cfg.fg === "off" ? "关闭" : cfg.fg}`;
+      cfg.mode === "safe" ? "兼容模式　·　DLSS　·　30 FPS　·　帧生成关闭" : `Series S　·　DLSS　·　${cfg.fps} FPS　·　帧生成 ${cfg.fg === "off" ? "关闭" : cfg.fg}`;
     $("play").disabled = s.running || s.busy;
     $("play").textContent = s.running
       ? "运行中"
@@ -163,6 +163,7 @@ async function boot() {
           new Option(
             {
               off: "关闭",
+              safe: "兼容模式 · 30 FPS",
               default: "标准预热",
               async: "异步（实验）",
               patched: "按需（补丁版）",
@@ -174,10 +175,18 @@ async function boot() {
     node.value = cfg[key];
     d.append(node);
   }
+  function syncMode() {
+    const safe = inputs.mode.value === "safe";
+    for (const key of ["fps", "fg", "generator"]) inputs[key].disabled = safe;
+    inputs.fps.value = safe ? "30" : cfg.fps;
+    inputs.fg.value = safe ? "off" : cfg.fg;
+  }
+  inputs.mode.onchange = syncMode;
+  syncMode();
   $("save").onclick = async () => {
     let next = { ...cfg };
     for (const [k, v] of Object.entries(inputs))
-      next[k] = k === "budget" ? Number(v.value) : v.value;
+      if (!v.disabled) next[k] = k === "budget" ? Number(v.value) : v.value;
     await invoke("store", { cfg: next });
     cfg = next;
     toast("已保存，下次启动生效");

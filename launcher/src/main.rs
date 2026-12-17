@@ -60,7 +60,7 @@ fn valid(c: &Config) -> Result<()> {
     if !["30", "40", "60", "90", "120", "144"].contains(&c.fps.as_str())
         || !["off", "2x", "3x", "4x"].contains(&c.fg.as_str())
         || !["dlss", "mvfg", "fsr"].contains(&c.generator.as_str())
-        || !["default", "async"].contains(&c.mode.as_str())
+        || !["default", "async", "safe"].contains(&c.mode.as_str())
         || !(1024..=65536).contains(&c.budget)
     {
         return Err("请检查帧率、渲染模式及显存预算".into());
@@ -97,7 +97,7 @@ fn init(a: State<App>) -> Value {
         fps: "30".into(),
         fg: "off".into(),
         generator: "dlss".into(),
-        mode: "default".into(),
+        mode: "safe".into(),
         budget: 7800,
     };
     // Never auto-run detected executables. Users can change the paths before launching.
@@ -135,6 +135,15 @@ fn init(a: State<App>) -> Value {
         if let Ok(old) = serde_json::from_slice(&data) {
             c = old;
         }
+    }
+    let safe_marker = a.root.join("safe-v1");
+    if !safe_marker.exists() {
+        if c.mode == "default" {
+            c.mode = "safe".into();
+            c.fps = "30".into();
+            c.fg = "off".into();
+        }
+        let _ = fs::write(&safe_marker, b"safe profile defaults applied");
     }
     if !Path::new(&c.folder).is_dir() {
         c.folder = pathstr(&home);
@@ -257,7 +266,6 @@ fn launch(a: State<App>, cfg: Config) -> Result<()> {
                 r"C:\users\steamuser\AppData\Local\victory-minixs\cache",
             );
     }
-    launch.env("MINIXS_QUEUE_LIMIT", "64");
     let child = launch
         .args(["-c", SH])
         .env("MINIXS_EXE", exe)

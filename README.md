@@ -38,7 +38,7 @@ chmod +x MiniXS-Hub-x86_64.AppImage
 ./MiniXS-Hub-x86_64.AppImage --appimage-extract-and-run --check
 ```
 
-从 v0.1.3 起，正式发行包已内置 MiniXS v2.2.1（Queue 64）、aria2 和 BT 种子，无需另装 MiniXS 或 aria2，无需手动导入种子，也无需在界面中选择 MiniXS；使用发行包不需要 Rust 或 npm，但仍需自备游戏主程序和 Wine，并安装 GTK 3、WebKitGTK 4.1、Python 3、Bash、curl、procps、util-linux、xdg-utils。官方 CI 在 Ubuntu 24.04 x86_64 上打包，不保证旧发行版兼容。完整运行要求见 [launcher/README.md](launcher/README.md)。
+正式发行包内置 MiniXS v2.2.1、aria2 和 BT 种子，无需另装 MiniXS 或 aria2，无需手动导入种子，也无需在界面中选择 MiniXS；使用发行包不需要 Rust 或 npm，但仍需自备游戏主程序和 Wine，并安装 GTK 3、WebKitGTK 4.1、Python 3、Bash、curl、procps、util-linux、xdg-utils。官方 CI 在 Ubuntu 24.04 x86_64 上打包，不保证旧发行版兼容。完整运行要求见 [launcher/README.md](launcher/README.md)。
 
 > [!IMPORTANT]
 > BT 下载仅限有权获取和分享的内容。传输会向节点公开 IP 并可能上传分片；下载完成后启动器会停止做种。
@@ -73,7 +73,7 @@ cd MiniXS-Linux-Fix
 
 - **游戏库**：内置 MiniXS v2.2.1（Queue 64）固定使用；只需选择游戏程序与 Wine，并使用与游戏相同的 Wine 前缀启动。
 - **下载管理**：正式发行版无需导入种子，选择空间充足的空目录后即可开始；暂停后再退出，下次选择同一目录续传。
-- **启动设置**：调整帧率、帧生成、管线模式（标准预热或实验性异步编译）与显存预算。
+- **启动设置**：默认「兼容模式」固定 30 FPS、关闭帧生成；其他帧率、帧生成和管线模式属于实验选项。
 - **存档管理**：对唯一匹配的存档目录做整体备份与恢复，恢复前会自动备份当前目录。它不改变游戏剧情逻辑，也不能保证解决下文的医院循环。
 - **日志与版本**：主页右上角日志按钮打开运行日志目录；版本按钮打开 GitHub Releases，不自动安装更新。
 
@@ -92,10 +92,9 @@ cd MiniXS-Linux-Fix
 | `FG` | `off` | 帧生成开关，例如 `2x` |
 | `GENERATOR` | `dlss` | 帧生成器，例如 `dlss`、`mvfg` 或 `fsr` |
 | `PIPELINES` | `default` | 管线模式：`default`、`async` 或 `patched` |
-| `MINIXS_QUEUE_LIMIT` | 未设置 | 传给打了 `queue-limit.patch` 运行时的队列阈值 |
 | `LARP_LANGUAGE` | `zh-CN` | 游戏语言 |
 
-默认以 Series S、30 FPS、DLSS 超分、不启用帧生成、关闭硬件光追、等待上一帧完成、纹理细节降低 2 档、最大纹理尺寸 512、只跳过片头启动。脚本保留运行时默认监控，不会主动结束进程；通过同一状态目录只允许一份由该脚本启动的实例运行。日志写入 `${XDG_STATE_HOME:-$HOME/.local/state}/minixs-linux-fix/`。
+默认以 Series S、30 FPS、DLSS 超分、不启用帧生成、关闭硬件光追、纹理细节降低 2 档、最大纹理尺寸 512、只跳过片头启动。上线时的强制逐帧等待与阴影着色器回退已撤掉，兼容模式还会在每次启动时把游戏配置中的帧生成固定为关闭。脚本保留运行时默认监控，不会主动结束进程；通过同一状态目录只允许一份由该脚本启动的实例运行。日志写入 `${XDG_STATE_HOME:-$HOME/.local/state}/minixs-linux-fix/`。
 
 ```bash
 export MINIXS_EXE='/path/to/MiniXS.exe'
@@ -147,7 +146,7 @@ journalctl -k -b | python3 tools/diagnose.py -
 
 诊断工具汇总日志行数与最长帧间隔，**不是崩溃次数**。`PipelineMake` 说明采样时有管线编译活动；`CardWait` 与同一 PID 的 `Xid 109` 同时出现时，优先排查 GPU 队列超时。不要把缺少绘制直接解释成按键丢失。原始日志可能包含用户名、路径和设备信息，分享前请先脱敏。
 
-在 RTX 4060 8 GiB 参考环境中，多次出现 `MXS-202` 或长时间 `CardWait`；单队列、禁用帧生成及逐帧等待都未彻底避免复发。驱动实际版本为 620.73.04，运行时曾报告 999.99，因此脚本显式设置 `LARP_NVIDIA_SHADOW_REPLACE=0`，尝试使用上游的替代路径。这是兼容性实验，不是已证实的故障原因。
+在 RTX 4060 8 GiB 参考环境中，多次出现 `Xid 109`、`Xid 13`、`MXS-202` 或长时间 `CardWait`。对比日志显示：连续运行约 12 小时 45 分钟的会话使用了内置阴影着色器替换且未强制逐帧等待；开启 2× DLSS 帧生成后数分钟内即崩溃的案例多次出现。v0.1.4 因此恢复官方 MiniXS v2.2.1，撤掉 `LARP_NVIDIA_SHADOW_REPLACE=0`、`LARP_PRESENT_WAIT=1` 和队列补丁参数，并在兼容模式中固定 30 FPS、关闭帧生成。这些是日志支持的缓解措施，仍不是已证实的根本原因。
 
 ## 存档工具
 
