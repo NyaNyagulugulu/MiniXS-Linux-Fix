@@ -33,8 +33,13 @@ export LARP_FG_HUDLESS=${LARP_FG_HUDLESS:-0}
 # all unresolved reflection rays with the room estimate (zero sky radiance).
 # The default 0.6,0.25 leaves part of the title's indoor RayMiss sky light,
 # which is far brighter than indoor surfaces and washes out the view.
+# Also clamp the volumetric air and 32x16 alpha/smoke radiance to a small share
+# of room ambient; without RT their ray misses otherwise light nightclub fog
+# and particles with sky radiance as huge white/pink blocks.
 export LARP_AMBIENT_ONCE=${LARP_AMBIENT_ONCE:-1}
 export LARP_AMBIENT_SPECULAR=${LARP_AMBIENT_SPECULAR:-1,0}
+export LARP_AMBIENT_AIR=${LARP_AMBIENT_AIR:-0.15}
+export LARP_AMBIENT_ALPHA=${LARP_AMBIENT_ALPHA:-0.15}
 export VKD3D_DISABLE_EXTENSIONS=${VKD3D_DISABLE_EXTENSIONS:-VK_NV_raw_access_chains}
 export DXVK_CONFIG=${DXVK_CONFIG:-'dxgi.hideNvidiaGpu = False'}
 export DXVK_ENABLE_NVAPI=1 PROTON_ENABLE_NVAPI=1 LARP_LANGUAGE=${LARP_LANGUAGE:-zh-CN}
