@@ -60,7 +60,7 @@ fn valid(c: &Config) -> Result<()> {
     if !["30", "40", "60", "90", "120", "144"].contains(&c.fps.as_str())
         || !["off", "2x", "3x", "4x"].contains(&c.fg.as_str())
         || !["dlss", "mvfg", "fsr"].contains(&c.generator.as_str())
-        || !["default", "async", "safe"].contains(&c.mode.as_str())
+        || !["default", "async"].contains(&c.mode.as_str())
         || !(1024..=65536).contains(&c.budget)
     {
         return Err("请检查帧率、渲染模式及显存预算".into());
@@ -94,10 +94,10 @@ fn init(a: State<App>) -> Value {
         game: String::new(),
         wine: find_wine(),
         folder: downloads,
-        fps: "30".into(),
-        fg: "off".into(),
+        fps: "60".into(),
+        fg: "2x".into(),
         generator: "dlss".into(),
-        mode: "safe".into(),
+        mode: "default".into(),
         budget: 7800,
     };
     // Never auto-run detected executables. Users can change the paths before launching.
@@ -136,14 +136,10 @@ fn init(a: State<App>) -> Value {
             c = old;
         }
     }
-    let safe_marker = a.root.join("safe-v1");
-    if !safe_marker.exists() {
-        if c.mode == "default" {
-            c.mode = "safe".into();
-            c.fps = "30".into();
-            c.fg = "off".into();
-        }
-        let _ = fs::write(&safe_marker, b"safe profile defaults applied");
+    if !["default", "async"].contains(&c.mode.as_str()) {
+        c.mode = "default".into();
+        c.fps = "60".into();
+        c.fg = "2x".into();
     }
     if !Path::new(&c.folder).is_dir() {
         c.folder = pathstr(&home);

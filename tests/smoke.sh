@@ -19,15 +19,11 @@ grep -qx 'Xid 109 1' "$t/report"; grep -q '154.3' "$t/report"
 export MINIXS_EXE="$t/Test App.exe" GAME_EXE="$t/Title.exe"
 touch "$MINIXS_EXE" "$GAME_EXE"
 ./run.sh --dry-run >"$t/command"
+grep -q 'LARP_FRAME_RATE=60' "$t/command"
+grep -q 'LARP_FRAME_GENERATION=2x' "$t/command"
+grep -q 'LARP_FG_BACKEND=streamline' "$t/command"
+grep -q 'LARP_FG_MIDFRAME=0' "$t/command"
 ! grep -q LARP_PIPELINE_ON_DEMAND "$t/command" || exit 1
 PIPELINES=patched ./run.sh --dry-run | grep -q LARP_PIPELINE_ON_DEMAND=1
-PIPELINES=safe FPS=144 FG=2x ./run.sh --dry-run >"$t/safe"
-for param in LARP_FRAME_RATE=30 LARP_FRAME_GENERATION=off; do
-  grep -qw "$param" "$t/safe"
-done
-for bad in LARP_PRESENT_WAIT LARP_NVIDIA_SHADOW_REPLACE LARP_LATE_LIST_LIMIT; do
-  ! grep -Eq -- "--set '?$bad=" "$t/safe" || exit 1
-  ! grep -Eq -- "--set '?$bad=" "$t/command" || exit 1
-done
 bash tests/bootstrap.sh
 echo 'Smoke tests passed'

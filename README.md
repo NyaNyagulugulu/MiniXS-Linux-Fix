@@ -73,7 +73,7 @@ cd MiniXS-Linux-Fix
 
 - **游戏库**：内置 MiniXS v2.2.1（Queue 64）固定使用；只需选择游戏程序与 Wine，并使用与游戏相同的 Wine 前缀启动。
 - **下载管理**：正式发行版无需导入种子，选择空间充足的空目录后即可开始；暂停后再退出，下次选择同一目录续传。
-- **启动设置**：默认「兼容模式」固定 30 FPS、关闭帧生成；其他帧率、帧生成和管线模式属于实验选项。
+- **启动设置**：默认 60 FPS 基帧率 + DLSS 2× 帧生成，帧生成使用 Streamline 后端并关闭 Wine 专用 mid-frame 排队；帧率和倍率仍可在界面选择。
 - **存档管理**：对唯一匹配的存档目录做整体备份与恢复，恢复前会自动备份当前目录。它不改变游戏剧情逻辑，也不能保证解决下文的医院循环。
 - **日志与版本**：主页右上角日志按钮打开运行日志目录；版本按钮打开 GitHub Releases，不自动安装更新。
 
@@ -94,7 +94,7 @@ cd MiniXS-Linux-Fix
 | `PIPELINES` | `default` | 管线模式：`default`、`async` 或 `patched` |
 | `LARP_LANGUAGE` | `zh-CN` | 游戏语言 |
 
-默认以 Series S、30 FPS、DLSS 超分、不启用帧生成、关闭硬件光追、纹理细节降低 2 档、最大纹理尺寸 512、只跳过片头启动。上线时的强制逐帧等待与阴影着色器回退已撤掉，兼容模式还会在每次启动时把游戏配置中的帧生成固定为关闭。脚本保留运行时默认监控，不会主动结束进程；通过同一状态目录只允许一份由该脚本启动的实例运行。日志写入 `${XDG_STATE_HOME:-$HOME/.local/state}/minixs-linux-fix/`。
+默认以 Series S、60 FPS、DLSS 超分、2× DLSS 帧生成（`LARP_FG_BACKEND=streamline`、`LARP_FG_MIDFRAME=0`）、关闭硬件光追、纹理细节降低 2 档、最大纹理尺寸 512、只跳过片头启动。强制逐帧等待与阴影着色器回退已撤掉。脚本保留运行时默认监控，不会主动结束进程；通过同一状态目录只允许一份由该脚本启动的实例运行。日志写入 `${XDG_STATE_HOME:-$HOME/.local/state}/minixs-linux-fix/`。
 
 ```bash
 export MINIXS_EXE='/path/to/MiniXS.exe'
@@ -146,7 +146,7 @@ journalctl -k -b | python3 tools/diagnose.py -
 
 诊断工具汇总日志行数与最长帧间隔，**不是崩溃次数**。`PipelineMake` 说明采样时有管线编译活动；`CardWait` 与同一 PID 的 `Xid 109` 同时出现时，优先排查 GPU 队列超时。不要把缺少绘制直接解释成按键丢失。原始日志可能包含用户名、路径和设备信息，分享前请先脱敏。
 
-在 RTX 4060 8 GiB 参考环境中，多次出现 `Xid 109`、`Xid 13`、`MXS-202` 或长时间 `CardWait`。对比日志显示：连续运行约 12 小时 45 分钟的会话使用了内置阴影着色器替换且未强制逐帧等待；开启 2× DLSS 帧生成后数分钟内即崩溃的案例多次出现。v0.1.4 因此恢复官方 MiniXS v2.2.1，撤掉 `LARP_NVIDIA_SHADOW_REPLACE=0`、`LARP_PRESENT_WAIT=1` 和队列补丁参数，并在兼容模式中固定 30 FPS、关闭帧生成。这些是日志支持的缓解措施，仍不是已证实的根本原因。
+在 RTX 4060 8 GiB 参考环境中，多次出现 `Xid 109`、`Xid 13`、`MXS-202` 或长时间 `CardWait`。对比日志显示：连续运行约 12 小时 45 分钟的会话使用了内置阴影着色器替换且未强制逐帧等待；开启 2× DLSS 帧生成后数分钟内即崩溃的案例多次出现。v0.1.4 恢复官方 MiniXS v2.2.1，撤掉 `LARP_NVIDIA_SHADOW_REPLACE=0`、`LARP_PRESENT_WAIT=1` 和队列补丁参数。v0.1.5 按用户要求保留帧生成，改为 60 FPS + DLSS 2×，切换 Streamline 后端并关闭 Wine mid-frame 排队。另确认游戏所在 `/dev/sdc1`（Colorful SL500）在 2026-12-20 出现 `ata7` `BadCRC` / 链路硬复位并从 6 Gbps 降为 3 Gbps，这是独立于 GPU 的存储故障；需更换 SATA 线/接口或迁移游戏文件。
 
 ## 存档工具
 
