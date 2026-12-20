@@ -25,6 +25,9 @@ export LARP_FG_BACKEND=${LARP_FG_BACKEND:-ngx}
 export LARP_FG_MIDFRAME=${LARP_FG_MIDFRAME:-0}
 # Keep the HUD-less capture pass disabled in the safe profile.
 export LARP_FG_HUDLESS=${LARP_FG_HUDLESS:-0}
+# Keep synchronous pipeline waits: async/budgeted waits intentionally skip
+# in-world draws while new shaders compile, which makes geometry disappear
+# during scene and cinematic transitions.
 export VKD3D_DISABLE_EXTENSIONS=${VKD3D_DISABLE_EXTENSIONS:-VK_NV_raw_access_chains}
 export DXVK_CONFIG=${DXVK_CONFIG:-'dxgi.hideNvidiaGpu = False'}
 export DXVK_ENABLE_NVAPI=1 PROTON_ENABLE_NVAPI=1 LARP_LANGUAGE=${LARP_LANGUAGE:-zh-CN}
@@ -37,8 +40,6 @@ add LARP_WINE_NO_SPARSE=1 LARP_CORES_BG=0 "LARP_FRAME_RATE=${FPS:-60}" \
     LARP_CONTROLS=auto LARP_PROMPTS=xbox LARP_MAP_MOUSE=0 \
     'LARP_TEXTURE_DETAIL=2 levels down' LARP_UPSCALER=dlss "LARP_FRAME_GENERATION=${frame_generation}" \
     "LARP_FRAME_GENERATOR=${generator}" "LARP_FG_BACKEND=${LARP_FG_BACKEND}" "LARP_FG_MIDFRAME=${LARP_FG_MIDFRAME}" "LARP_FG_HUDLESS=${LARP_FG_HUDLESS}" \
-    LARP_REFLEX=off LARP_CVV=0 LARP_DRAWN_PIPELINE_LIMIT=0 \
-    LARP_COMPILE_ASYNC=1 LARP_PIPELINE_WAIT_MS=8 LARP_LATE_LIST_LIMIT=64 LARP_ONE_QUEUE=1 \
     LARP_D3D12_DRED=1 LARP_DYNAMIC_VRAM=1 LARP_HW_RT=0 LARP_MAX_TEX_DIM=512 LARP_COPY_ENHANCED_BARRIER=0 LARP_SKIP_INTRO=1
 case ${PIPELINES:-default} in
   default) ;;

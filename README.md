@@ -94,7 +94,7 @@ cd MiniXS-Linux-Fix
 | `PIPELINES` | `default` | 管线模式：`default`、`async` 或 `patched` |
 | `LARP_LANGUAGE` | `zh-CN` | 游戏语言 |
 
-默认以 Series S、60 FPS、DLSS 超分、MVFG 2× 帧生成、关闭硬件光追、纹理细节降低 2 档、最大纹理尺寸 512、异步管线编译、64 条晚提交回压和单主机队列启动。该配置保留帧生成，同时绕开 NVIDIA DLSS-G 在 Wine 下触发的 `0x887A0005`；脚本保留运行时默认监控，不会主动结束进程；通过同一状态目录只允许一份由该脚本启动的实例运行。日志写入 `${XDG_STATE_HOME:-$HOME/.local/state}/minixs-linux-fix/`。
+默认以 Series S、60 FPS、DLSS 超分、MVFG 2× 帧生成、关闭硬件光追、纹理细节降低 2 档、最大纹理尺寸 512 启动。该配置保留帧生成，同时绕开 NVIDIA DLSS-G 在 Wine 下触发的 `0x887A0005`；管线等待保持同步，避免过场加载新着色器时因异步编译而丢失绘制。脚本保留运行时默认监控，不会主动结束进程；通过同一状态目录只允许一份由该脚本启动的实例运行。日志写入 `${XDG_STATE_HOME:-$HOME/.local/state}/minixs-linux-fix/`。
 
 ```bash
 export MINIXS_EXE='/path/to/MiniXS.exe'

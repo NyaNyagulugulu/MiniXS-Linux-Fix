@@ -26,11 +26,11 @@ grep -q 'LARP_FG_BACKEND=ngx' "$t/command"
 grep -q 'LARP_FG_MIDFRAME=0' "$t/command"
 grep -q 'LARP_D3D12_DRED=1' "$t/command"
 grep -q 'LARP_FG_HUDLESS=0' "$t/command"
-grep -q 'LARP_REFLEX=off' "$t/command"
-grep -q 'LARP_CVV=0' "$t/command"
-grep -q 'LARP_DRAWN_PIPELINE_LIMIT=0' "$t/command"
-grep -q 'LARP_LATE_LIST_LIMIT=64' "$t/command"
-grep -q 'LARP_ONE_QUEUE=1' "$t/command"
+! grep -q 'LARP_COMPILE_ASYNC=1' "$t/command" || exit 1
+! grep -q 'LARP_PIPELINE_WAIT_MS=8' "$t/command" || exit 1
+! grep -q 'LARP_DRAWN_PIPELINE_LIMIT=0' "$t/command" || exit 1
+! grep -q 'LARP_LATE_LIST_LIMIT=64' "$t/command" || exit 1
+! grep -q 'LARP_ONE_QUEUE=1' "$t/command" || exit 1
 grep -q 'VKD3D_CONFIG' run.sh
 grep -q "LARP_DATA_DIR='C:\\\\users\\\\steamuser" run.sh || true
 ! grep -q LARP_PIPELINE_ON_DEMAND "$t/command" || exit 1

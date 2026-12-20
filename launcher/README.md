@@ -66,7 +66,7 @@ bash start.sh --check  # 仅检查运行环境
 
 ### 游戏库
 
-启动器固定使用内置的官方 MiniXS v2.2.1。默认 60 FPS + DLSS 超分 + MVFG 2× 帧生成（不走 NVIDIA DLSS-G/Streamline），并使用 DRED、异步管线编译和单主机队列，以规避当前 NVIDIA + Wine 环境的 `0x887A0005` 设备丢失。选择游戏主程序和 Wine 即可启动。日志通过主页右上方的日志按钮打开。
+启动器固定使用内置的官方 MiniXS v2.2.1。默认 60 FPS + DLSS 超分 + MVFG 2× 帧生成（不走 NVIDIA DLSS-G/Streamline），并使用 DRED；管线等待保持同步，避免过场首次加载着色器时丢失几何。选择游戏主程序和 Wine 即可启动。日志通过主页右上方的日志按钮打开。
 
 - `GAME_EXE`、`WINE_BIN` 可作为首次启动的路径默认值，已有的 `config.json` 会覆盖这些默认值。
 - `WINEPREFIX` 始终从环境变量读取（未设置时为 `~/.wine`）；请让启动器使用与游戏及存档相同的 Wine 前缀。
