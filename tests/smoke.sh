@@ -25,6 +25,7 @@ grep -q 'LARP_FRAME_GENERATOR=fsr' "$t/command"
 grep -q 'LARP_FG_BACKEND=ngx' "$t/command"
 grep -q 'LARP_FG_MIDFRAME=0' "$t/command"
 grep -q 'LARP_D3D12_DRED=1' "$t/command"
+grep -q 'LARP_FG_HUDLESS=0' "$t/command"
 grep -q 'VKD3D_CONFIG' run.sh
 grep -q "LARP_DATA_DIR='C:\\\\users\\\\steamuser" run.sh || true
 ! grep -q LARP_PIPELINE_ON_DEMAND "$t/command" || exit 1

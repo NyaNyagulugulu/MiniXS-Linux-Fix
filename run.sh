@@ -21,6 +21,8 @@ export VKD3D_CONFIG=${VKD3D_CONFIG:-descriptor_heap}
 # Prefer NVIDIA's Streamline backend and disable the Wine-only mid-frame pacer.
 export LARP_FG_BACKEND=${LARP_FG_BACKEND:-ngx}
 export LARP_FG_MIDFRAME=${LARP_FG_MIDFRAME:-0}
+# The HUD-less capture pass is shared by every frame generator; keep FG on but avoid it.
+export LARP_FG_HUDLESS=${LARP_FG_HUDLESS:-0}
 export VKD3D_DISABLE_EXTENSIONS=${VKD3D_DISABLE_EXTENSIONS:-VK_NV_raw_access_chains}
 export DXVK_CONFIG=${DXVK_CONFIG:-'dxgi.hideNvidiaGpu = False'}
 export DXVK_ENABLE_NVAPI=1 PROTON_ENABLE_NVAPI=1 LARP_LANGUAGE=${LARP_LANGUAGE:-zh-CN}
@@ -30,7 +32,7 @@ add() { local x; for x; do args+=(--set "$x"); done; }
 add LARP_WINE_NO_SPARSE=1 LARP_CORES_BG=0 "LARP_FRAME_RATE=${FPS:-60}" \
     LARP_CONTROLS=auto LARP_PROMPTS=xbox LARP_MAP_MOUSE=0 \
     'LARP_TEXTURE_DETAIL=2 levels down' LARP_UPSCALER=dlss "LARP_FRAME_GENERATION=${FG:-2x}" \
-    "LARP_FRAME_GENERATOR=${GENERATOR:-fsr}" "LARP_FG_BACKEND=${LARP_FG_BACKEND}" "LARP_FG_MIDFRAME=${LARP_FG_MIDFRAME}" \
+    "LARP_FRAME_GENERATOR=${GENERATOR:-fsr}" "LARP_FG_BACKEND=${LARP_FG_BACKEND}" "LARP_FG_MIDFRAME=${LARP_FG_MIDFRAME}" "LARP_FG_HUDLESS=${LARP_FG_HUDLESS}" \
     LARP_D3D12_DRED=1 LARP_DYNAMIC_VRAM=1 LARP_HW_RT=0 LARP_MAX_TEX_DIM=512 LARP_COPY_ENHANCED_BARRIER=0 LARP_SKIP_INTRO=1
 case ${PIPELINES:-default} in
   default) ;;
@@ -45,6 +47,6 @@ exec 9>"$state/run.lock"
 flock -n 9 || { echo 'Another launcher instance is running' >&2; exit 73; }
 log=$(mktemp "$state/run-$(date +%Y%m%d-%H%M%S)-XXXXXX.log")
 echo "Log: $log"
-printf 'hub: profile=%s fps=%s fg=%s generator=%s backend=%s midframe=%s VKD3D_CONFIG=%s\n' "${PIPELINES:-default}" "${FPS:-60}" "${FG:-2x}" "${GENERATOR:-fsr}" "$LARP_FG_BACKEND" "$LARP_FG_MIDFRAME" "$VKD3D_CONFIG" >>"$log"
+printf 'hub: profile=%s fps=%s fg=%s generator=%s backend=%s midframe=%s hudless=%s VKD3D_CONFIG=%s\n' "${PIPELINES:-default}" "${FPS:-60}" "${FG:-2x}" "${GENERATOR:-fsr}" "$LARP_FG_BACKEND" "$LARP_FG_MIDFRAME" "$LARP_FG_HUDLESS" "$VKD3D_CONFIG" >>"$log"
 cd "$(dirname "$exe")"
 exec "$wine" "${args[@]}" >>"$log" 2>&1
