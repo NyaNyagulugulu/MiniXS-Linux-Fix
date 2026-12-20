@@ -3,6 +3,12 @@ set -euo pipefail
 umask 077
 : "${MINIXS_EXE:?Set MINIXS_EXE to your MiniXS executable}" "${GAME_EXE:?Set GAME_EXE to your title executable}"
 export WINEPREFIX=${WINEPREFIX:-$HOME/.wine}
+if [[ -d $WINEPREFIX/drive_c/users/steamuser/AppData/Local/victory/data ]]; then
+  export LARP_DATA_DIR='C:\users\steamuser\AppData\Local\victory\data'
+  export VICTORY_DATA_DIR="$LARP_DATA_DIR"
+  export VICTORY_HOME='C:\users\steamuser\AppData\Local\victory-minixs'
+  export LARP_CACHE_DIR='C:\users\steamuser\AppData\Local\victory-minixs\cache'
+fi
 wine=${WINE_BIN:-wine}
 [[ -f $MINIXS_EXE && -f $GAME_EXE && $WINEPREFIX = /* ]] || { echo 'Check executable paths and absolute Wine prefix' >&2; exit 2; }
 exe=$(realpath "$MINIXS_EXE"); game=$(realpath "$GAME_EXE")
@@ -24,7 +30,7 @@ add() { local x; for x; do args+=(--set "$x"); done; }
 add LARP_WINE_NO_SPARSE=1 LARP_CORES_BG=0 "LARP_FRAME_RATE=${FPS:-60}" \
     LARP_CONTROLS=auto LARP_PROMPTS=xbox LARP_MAP_MOUSE=0 \
     'LARP_TEXTURE_DETAIL=2 levels down' LARP_UPSCALER=dlss "LARP_FRAME_GENERATION=${FG:-2x}" \
-    "LARP_FRAME_GENERATOR=${GENERATOR:-mvfg}" "LARP_FG_BACKEND=${LARP_FG_BACKEND}" "LARP_FG_MIDFRAME=${LARP_FG_MIDFRAME}" \
+    "LARP_FRAME_GENERATOR=${GENERATOR:-fsr}" "LARP_FG_BACKEND=${LARP_FG_BACKEND}" "LARP_FG_MIDFRAME=${LARP_FG_MIDFRAME}" \
     LARP_D3D12_DRED=1 LARP_DYNAMIC_VRAM=1 LARP_HW_RT=0 LARP_MAX_TEX_DIM=512 LARP_COPY_ENHANCED_BARRIER=0 LARP_SKIP_INTRO=1
 case ${PIPELINES:-default} in
   default) ;;
@@ -39,6 +45,6 @@ exec 9>"$state/run.lock"
 flock -n 9 || { echo 'Another launcher instance is running' >&2; exit 73; }
 log=$(mktemp "$state/run-$(date +%Y%m%d-%H%M%S)-XXXXXX.log")
 echo "Log: $log"
-printf 'hub: profile=%s fps=%s fg=%s generator=%s backend=%s midframe=%s VKD3D_CONFIG=%s\n' "${PIPELINES:-default}" "${FPS:-60}" "${FG:-2x}" "${GENERATOR:-mvfg}" "$LARP_FG_BACKEND" "$LARP_FG_MIDFRAME" "$VKD3D_CONFIG" >>"$log"
+printf 'hub: profile=%s fps=%s fg=%s generator=%s backend=%s midframe=%s VKD3D_CONFIG=%s\n' "${PIPELINES:-default}" "${FPS:-60}" "${FG:-2x}" "${GENERATOR:-fsr}" "$LARP_FG_BACKEND" "$LARP_FG_MIDFRAME" "$VKD3D_CONFIG" >>"$log"
 cd "$(dirname "$exe")"
 exec "$wine" "${args[@]}" >>"$log" 2>&1

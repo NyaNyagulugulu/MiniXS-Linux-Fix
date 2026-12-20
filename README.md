@@ -94,7 +94,7 @@ cd MiniXS-Linux-Fix
 | `PIPELINES` | `default` | 管线模式：`default`、`async` 或 `patched` |
 | `LARP_LANGUAGE` | `zh-CN` | 游戏语言 |
 
-默认以 Series S、60 FPS、DLSS 超分、2× MVFG 帧生成（`LARP_FRAME_GENERATOR=mvfg`，关闭 mid-frame 排队）；NVIDIA DLSS 仅负责超分、关闭硬件光追、纹理细节降低 2 档、最大纹理尺寸 512、只跳过片头启动。强制逐帧等待与阴影着色器回退已撤掉。脚本保留运行时默认监控，不会主动结束进程；通过同一状态目录只允许一份由该脚本启动的实例运行。日志写入 `${XDG_STATE_HOME:-$HOME/.local/state}/minixs-linux-fix/`。
+默认以 Series S、60 FPS、DLSS 超分、2× FSR 帧生成（`LARP_FRAME_GENERATOR=fsr`）配合 DLSS 超分；MVFG 在 Wine 下首次编译会卡加载页，已弃用、关闭硬件光追、纹理细节降低 2 档、最大纹理尺寸 512、只跳过片头启动。强制逐帧等待与阴影着色器回退已撤掉。脚本保留运行时默认监控，不会主动结束进程；通过同一状态目录只允许一份由该脚本启动的实例运行。日志写入 `${XDG_STATE_HOME:-$HOME/.local/state}/minixs-linux-fix/`。
 
 ```bash
 export MINIXS_EXE='/path/to/MiniXS.exe'

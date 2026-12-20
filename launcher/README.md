@@ -87,7 +87,7 @@ bash start.sh --check  # 仅检查运行环境
 
 ### 启动设置
 
-启动界面默认 `default` 模式，60 FPS、DLSS 超分、MVFG 2× 帧生成。可调帧率、帧生成倍率、帧生成器和实验性管线模式。Streamline 后端与关闭 mid-frame 排队可减少 Wine 下的帧生成卡死风险，但不能修复 SATA 盘的 I/O 故障。
+启动界面默认 `default` 模式，60 FPS、DLSS 超分、FSR 2× 帧生成。可调帧率、帧生成倍率、帧生成器和实验性管线模式。Streamline 后端与关闭 mid-frame 排队可减少 Wine 下的帧生成卡死风险，但不能修复 SATA 盘的 I/O 故障。
 
 - 标准模式可能长时间预热，不能只凭菜单帧率判断管线已就绪。
 - 异步模式使用 8 ms 等待预算，可能短暂缺少绘制。

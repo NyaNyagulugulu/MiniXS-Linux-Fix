@@ -1,6 +1,6 @@
 {
   "productName": "MiniXS Hub",
-  "version": "0.1.7",
+  "version": "0.1.9",
   "identifier": "io.github.nyanyagulugulu.minixshub",
   "build": { "frontendDist": "ui" },
   "app": {
