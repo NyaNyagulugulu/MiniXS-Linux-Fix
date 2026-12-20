@@ -73,7 +73,7 @@ cd MiniXS-Linux-Fix
 
 - **游戏库**：内置 MiniXS v2.2.1（Queue 64）固定使用；只需选择游戏程序与 Wine，并使用与游戏相同的 Wine 前缀启动。
 - **下载管理**：正式发行版无需导入种子，选择空间充足的空目录后即可开始；暂停后再退出，下次选择同一目录续传。
-- **启动设置**：默认 60 FPS 基帧率 + DLSS 2× 帧生成，帧生成使用 Streamline 后端并关闭 Wine 专用 mid-frame 排队；帧率和倍率仍可在界面选择。
+- **启动设置**：默认 60 FPS 基帧率 + DLSS 超分，2× 帧生成由 MiniXS 内置 MVFG 执行，绕过反复触发 GPU 超时的 NVIDIA DLSS-G 路径；帧率和倍率仍可在界面选择。
 - **存档管理**：对唯一匹配的存档目录做整体备份与恢复，恢复前会自动备份当前目录。它不改变游戏剧情逻辑，也不能保证解决下文的医院循环。
 - **日志与版本**：主页右上角日志按钮打开运行日志目录；版本按钮打开 GitHub Releases，不自动安装更新。
 
@@ -94,7 +94,7 @@ cd MiniXS-Linux-Fix
 | `PIPELINES` | `default` | 管线模式：`default`、`async` 或 `patched` |
 | `LARP_LANGUAGE` | `zh-CN` | 游戏语言 |
 
-默认以 Series S、60 FPS、DLSS 超分、2× DLSS 帧生成（`LARP_FG_BACKEND=streamline`、`LARP_FG_MIDFRAME=0`）、关闭硬件光追、纹理细节降低 2 档、最大纹理尺寸 512、只跳过片头启动。强制逐帧等待与阴影着色器回退已撤掉。脚本保留运行时默认监控，不会主动结束进程；通过同一状态目录只允许一份由该脚本启动的实例运行。日志写入 `${XDG_STATE_HOME:-$HOME/.local/state}/minixs-linux-fix/`。
+默认以 Series S、60 FPS、DLSS 超分、2× MVFG 帧生成（`LARP_FRAME_GENERATOR=mvfg`，关闭 mid-frame 排队）；NVIDIA DLSS 仅负责超分、关闭硬件光追、纹理细节降低 2 档、最大纹理尺寸 512、只跳过片头启动。强制逐帧等待与阴影着色器回退已撤掉。脚本保留运行时默认监控，不会主动结束进程；通过同一状态目录只允许一份由该脚本启动的实例运行。日志写入 `${XDG_STATE_HOME:-$HOME/.local/state}/minixs-linux-fix/`。
 
 ```bash
 export MINIXS_EXE='/path/to/MiniXS.exe'

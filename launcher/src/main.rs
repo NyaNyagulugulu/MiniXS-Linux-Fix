@@ -96,7 +96,7 @@ fn init(a: State<App>) -> Value {
         folder: downloads,
         fps: "60".into(),
         fg: "2x".into(),
-        generator: "dlss".into(),
+        generator: "mvfg".into(),
         mode: "default".into(),
         budget: 7800,
     };

@@ -10,8 +10,7 @@ winpath() { printf 'Z:%s' "${1//\//\\}"; }
 export LARP_GAME_DIR="$(winpath "$(dirname "$game")")"
 export WINEDEBUG=${WINEDEBUG:--all}
 export WINEDLLOVERRIDES=${WINEDLLOVERRIDES:-'dxgi,nvapi64=n;d3d12,d3d12core,d3dcompiler_47=n,b'}
-# Disable VK_EXT_descriptor_heap path on the NVIDIA/Wine stack; keep frame generation.
-export VKD3D_CONFIG=${VKD3D_CONFIG:-no_descriptor_heap}
+export VKD3D_CONFIG=${VKD3D_CONFIG:-descriptor_heap}
 # Keep the user's requested 60 FPS baseline with DLSS 2x frame generation.
 # Prefer NVIDIA's Streamline backend and disable the Wine-only mid-frame pacer.
 export LARP_FG_BACKEND=${LARP_FG_BACKEND:-ngx}
@@ -25,7 +24,7 @@ add() { local x; for x; do args+=(--set "$x"); done; }
 add LARP_WINE_NO_SPARSE=1 LARP_CORES_BG=0 "LARP_FRAME_RATE=${FPS:-60}" \
     LARP_CONTROLS=auto LARP_PROMPTS=xbox LARP_MAP_MOUSE=0 \
     'LARP_TEXTURE_DETAIL=2 levels down' LARP_UPSCALER=dlss "LARP_FRAME_GENERATION=${FG:-2x}" \
-    "LARP_FRAME_GENERATOR=${GENERATOR:-dlss}" "LARP_FG_BACKEND=${LARP_FG_BACKEND}" "LARP_FG_MIDFRAME=${LARP_FG_MIDFRAME}" \
+    "LARP_FRAME_GENERATOR=${GENERATOR:-mvfg}" "LARP_FG_BACKEND=${LARP_FG_BACKEND}" "LARP_FG_MIDFRAME=${LARP_FG_MIDFRAME}" \
     LARP_D3D12_DRED=1 LARP_DYNAMIC_VRAM=1 LARP_HW_RT=0 LARP_MAX_TEX_DIM=512 LARP_COPY_ENHANCED_BARRIER=0 LARP_SKIP_INTRO=1
 case ${PIPELINES:-default} in
   default) ;;
@@ -40,6 +39,6 @@ exec 9>"$state/run.lock"
 flock -n 9 || { echo 'Another launcher instance is running' >&2; exit 73; }
 log=$(mktemp "$state/run-$(date +%Y%m%d-%H%M%S)-XXXXXX.log")
 echo "Log: $log"
-printf 'hub: profile=%s fps=%s fg=%s backend=%s midframe=%s VKD3D_CONFIG=%s\n' "${PIPELINES:-default}" "${FPS:-60}" "${FG:-2x}" "$LARP_FG_BACKEND" "$LARP_FG_MIDFRAME" "$VKD3D_CONFIG" >>"$log"
+printf 'hub: profile=%s fps=%s fg=%s generator=%s backend=%s midframe=%s VKD3D_CONFIG=%s\n' "${PIPELINES:-default}" "${FPS:-60}" "${FG:-2x}" "${GENERATOR:-mvfg}" "$LARP_FG_BACKEND" "$LARP_FG_MIDFRAME" "$VKD3D_CONFIG" >>"$log"
 cd "$(dirname "$exe")"
 exec "$wine" "${args[@]}" >>"$log" 2>&1
