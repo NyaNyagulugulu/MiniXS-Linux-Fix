@@ -21,14 +21,20 @@ touch "$MINIXS_EXE" "$GAME_EXE"
 ./run.sh --dry-run >"$t/command"
 grep -q 'LARP_FRAME_RATE=60' "$t/command"
 grep -q 'LARP_FRAME_GENERATION=2x' "$t/command"
-grep -q 'LARP_FRAME_GENERATOR=fsr' "$t/command"
+grep -q 'LARP_FRAME_GENERATOR=mvfg' "$t/command"
 grep -q 'LARP_FG_BACKEND=ngx' "$t/command"
 grep -q 'LARP_FG_MIDFRAME=0' "$t/command"
 grep -q 'LARP_D3D12_DRED=1' "$t/command"
 grep -q 'LARP_FG_HUDLESS=0' "$t/command"
+grep -q 'LARP_REFLEX=off' "$t/command"
+grep -q 'LARP_CVV=0' "$t/command"
+grep -q 'LARP_DRAWN_PIPELINE_LIMIT=0' "$t/command"
+grep -q 'LARP_LATE_LIST_LIMIT=64' "$t/command"
+grep -q 'LARP_ONE_QUEUE=1' "$t/command"
 grep -q 'VKD3D_CONFIG' run.sh
 grep -q "LARP_DATA_DIR='C:\\\\users\\\\steamuser" run.sh || true
 ! grep -q LARP_PIPELINE_ON_DEMAND "$t/command" || exit 1
+FG=off GENERATOR=mvfg ./run.sh --dry-run | grep -q LARP_FRAME_GENERATION=off
 PIPELINES=patched ./run.sh --dry-run | grep -q LARP_PIPELINE_ON_DEMAND=1
 bash tests/bootstrap.sh
 echo 'Smoke tests passed'

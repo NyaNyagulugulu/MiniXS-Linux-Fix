@@ -96,9 +96,9 @@ fn init(a: State<App>) -> Value {
         folder: downloads,
         fps: "60".into(),
         fg: "2x".into(),
-        generator: "fsr".into(),
+        generator: "mvfg".into(),
         mode: "default".into(),
-        budget: 7800,
+        budget: 6000,
     };
     // Never auto-run detected executables. Users can change the paths before launching.
     if !SEED.is_empty() {
@@ -140,6 +140,7 @@ fn init(a: State<App>) -> Value {
         c.mode = "default".into();
         c.fps = "60".into();
         c.fg = "2x".into();
+        c.generator = "mvfg".into();
     }
     if !Path::new(&c.folder).is_dir() {
         c.folder = pathstr(&home);

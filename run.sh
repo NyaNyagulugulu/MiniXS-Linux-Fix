@@ -17,22 +17,28 @@ export LARP_GAME_DIR="$(winpath "$(dirname "$game")")"
 export WINEDEBUG=${WINEDEBUG:--all}
 export WINEDLLOVERRIDES=${WINEDLLOVERRIDES:-'dxgi,nvapi64=n;d3d12,d3d12core,d3dcompiler_47=n,b'}
 export VKD3D_CONFIG=${VKD3D_CONFIG:-descriptor_heap}
-# Keep the user's requested 60 FPS baseline with DLSS 2x frame generation.
-# Prefer NVIDIA's Streamline backend and disable the Wine-only mid-frame pacer.
+# Keep the 60 FPS baseline and retain frame generation, but use MiniXS's
+# internal MVFG path instead of NVIDIA DLSS-G/Streamline. On this NVIDIA + Wine
+# setup the driver remains at its 512 MiB shader-heap default; the prior
+# DLSS-G path repeatedly ended in DXGI_ERROR_DEVICE_REMOVED (0x887A0005).
 export LARP_FG_BACKEND=${LARP_FG_BACKEND:-ngx}
 export LARP_FG_MIDFRAME=${LARP_FG_MIDFRAME:-0}
-# The HUD-less capture pass is shared by every frame generator; keep FG on but avoid it.
+# Keep the HUD-less capture pass disabled in the safe profile.
 export LARP_FG_HUDLESS=${LARP_FG_HUDLESS:-0}
 export VKD3D_DISABLE_EXTENSIONS=${VKD3D_DISABLE_EXTENSIONS:-VK_NV_raw_access_chains}
 export DXVK_CONFIG=${DXVK_CONFIG:-'dxgi.hideNvidiaGpu = False'}
 export DXVK_ENABLE_NVAPI=1 PROTON_ENABLE_NVAPI=1 LARP_LANGUAGE=${LARP_LANGUAGE:-zh-CN}
 export __GL_SHADER_DISK_CACHE=1 __GL_SHADER_DISK_CACHE_SIZE=4294967296
-args=("$(winpath "$exe")" play "$(winpath "$game")" --series-s --card-budget "${CARD_BUDGET:-7800}")
+args=("$(winpath "$exe")" play "$(winpath "$game")" --series-s --card-budget "${CARD_BUDGET:-6000}")
 add() { local x; for x; do args+=(--set "$x"); done; }
+frame_generation=${FG:-2x}
+generator=${GENERATOR:-mvfg}
 add LARP_WINE_NO_SPARSE=1 LARP_CORES_BG=0 "LARP_FRAME_RATE=${FPS:-60}" \
     LARP_CONTROLS=auto LARP_PROMPTS=xbox LARP_MAP_MOUSE=0 \
-    'LARP_TEXTURE_DETAIL=2 levels down' LARP_UPSCALER=dlss "LARP_FRAME_GENERATION=${FG:-2x}" \
-    "LARP_FRAME_GENERATOR=${GENERATOR:-fsr}" "LARP_FG_BACKEND=${LARP_FG_BACKEND}" "LARP_FG_MIDFRAME=${LARP_FG_MIDFRAME}" "LARP_FG_HUDLESS=${LARP_FG_HUDLESS}" \
+    'LARP_TEXTURE_DETAIL=2 levels down' LARP_UPSCALER=dlss "LARP_FRAME_GENERATION=${frame_generation}" \
+    "LARP_FRAME_GENERATOR=${generator}" "LARP_FG_BACKEND=${LARP_FG_BACKEND}" "LARP_FG_MIDFRAME=${LARP_FG_MIDFRAME}" "LARP_FG_HUDLESS=${LARP_FG_HUDLESS}" \
+    LARP_REFLEX=off LARP_CVV=0 LARP_DRAWN_PIPELINE_LIMIT=0 \
+    LARP_COMPILE_ASYNC=1 LARP_PIPELINE_WAIT_MS=8 LARP_LATE_LIST_LIMIT=64 LARP_ONE_QUEUE=1 \
     LARP_D3D12_DRED=1 LARP_DYNAMIC_VRAM=1 LARP_HW_RT=0 LARP_MAX_TEX_DIM=512 LARP_COPY_ENHANCED_BARRIER=0 LARP_SKIP_INTRO=1
 case ${PIPELINES:-default} in
   default) ;;
@@ -47,6 +53,6 @@ exec 9>"$state/run.lock"
 flock -n 9 || { echo 'Another launcher instance is running' >&2; exit 73; }
 log=$(mktemp "$state/run-$(date +%Y%m%d-%H%M%S)-XXXXXX.log")
 echo "Log: $log"
-printf 'hub: profile=%s fps=%s fg=%s generator=%s backend=%s midframe=%s hudless=%s VKD3D_CONFIG=%s\n' "${PIPELINES:-default}" "${FPS:-60}" "${FG:-2x}" "${GENERATOR:-fsr}" "$LARP_FG_BACKEND" "$LARP_FG_MIDFRAME" "$LARP_FG_HUDLESS" "$VKD3D_CONFIG" >>"$log"
+printf 'hub: profile=%s fps=%s fg=%s generator=%s backend=%s midframe=%s hudless=%s VKD3D_CONFIG=%s card_budget=%s\n' "${PIPELINES:-default}" "${FPS:-60}" "$frame_generation" "$generator" "$LARP_FG_BACKEND" "$LARP_FG_MIDFRAME" "$LARP_FG_HUDLESS" "$VKD3D_CONFIG" "${CARD_BUDGET:-6000}" >>"$log"
 cd "$(dirname "$exe")"
 exec "$wine" "${args[@]}" >>"$log" 2>&1
