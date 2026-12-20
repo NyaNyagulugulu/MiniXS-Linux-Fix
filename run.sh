@@ -28,6 +28,13 @@ export LARP_FG_HUDLESS=${LARP_FG_HUDLESS:-0}
 # Keep synchronous pipeline waits: async/budgeted waits intentionally skip
 # in-world draws while new shaders compile, which makes geometry disappear
 # during scene and cinematic transitions.
+# Hardware ray tracing is off for Wine stability, so MiniXS uses its ambient
+# fallback. Keep it single-bounce to avoid overexposure feedback, and replace
+# all unresolved reflection rays with the room estimate (zero sky radiance).
+# The default 0.6,0.25 leaves part of the title's indoor RayMiss sky light,
+# which is far brighter than indoor surfaces and washes out the view.
+export LARP_AMBIENT_ONCE=${LARP_AMBIENT_ONCE:-1}
+export LARP_AMBIENT_SPECULAR=${LARP_AMBIENT_SPECULAR:-1,0}
 export VKD3D_DISABLE_EXTENSIONS=${VKD3D_DISABLE_EXTENSIONS:-VK_NV_raw_access_chains}
 export DXVK_CONFIG=${DXVK_CONFIG:-'dxgi.hideNvidiaGpu = False'}
 export DXVK_ENABLE_NVAPI=1 PROTON_ENABLE_NVAPI=1 LARP_LANGUAGE=${LARP_LANGUAGE:-zh-CN}
