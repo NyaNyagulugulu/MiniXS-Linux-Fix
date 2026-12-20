@@ -10,10 +10,11 @@ winpath() { printf 'Z:%s' "${1//\//\\}"; }
 export LARP_GAME_DIR="$(winpath "$(dirname "$game")")"
 export WINEDEBUG=${WINEDEBUG:--all}
 export WINEDLLOVERRIDES=${WINEDLLOVERRIDES:-'dxgi,nvapi64=n;d3d12,d3d12core,d3dcompiler_47=n,b'}
-export VKD3D_CONFIG=${VKD3D_CONFIG:-descriptor_heap}
+# Disable VK_EXT_descriptor_heap path on the NVIDIA/Wine stack; keep frame generation.
+export VKD3D_CONFIG=${VKD3D_CONFIG:-no_descriptor_heap}
 # Keep the user's requested 60 FPS baseline with DLSS 2x frame generation.
 # Prefer NVIDIA's Streamline backend and disable the Wine-only mid-frame pacer.
-export LARP_FG_BACKEND=${LARP_FG_BACKEND:-streamline}
+export LARP_FG_BACKEND=${LARP_FG_BACKEND:-ngx}
 export LARP_FG_MIDFRAME=${LARP_FG_MIDFRAME:-0}
 export VKD3D_DISABLE_EXTENSIONS=${VKD3D_DISABLE_EXTENSIONS:-VK_NV_raw_access_chains}
 export DXVK_CONFIG=${DXVK_CONFIG:-'dxgi.hideNvidiaGpu = False'}
@@ -25,7 +26,7 @@ add LARP_WINE_NO_SPARSE=1 LARP_CORES_BG=0 "LARP_FRAME_RATE=${FPS:-60}" \
     LARP_CONTROLS=auto LARP_PROMPTS=xbox LARP_MAP_MOUSE=0 \
     'LARP_TEXTURE_DETAIL=2 levels down' LARP_UPSCALER=dlss "LARP_FRAME_GENERATION=${FG:-2x}" \
     "LARP_FRAME_GENERATOR=${GENERATOR:-dlss}" "LARP_FG_BACKEND=${LARP_FG_BACKEND}" "LARP_FG_MIDFRAME=${LARP_FG_MIDFRAME}" \
-    LARP_DYNAMIC_VRAM=1 LARP_HW_RT=0 LARP_MAX_TEX_DIM=512 LARP_COPY_ENHANCED_BARRIER=0 LARP_SKIP_INTRO=1
+    LARP_D3D12_DRED=1 LARP_DYNAMIC_VRAM=1 LARP_HW_RT=0 LARP_MAX_TEX_DIM=512 LARP_COPY_ENHANCED_BARRIER=0 LARP_SKIP_INTRO=1
 case ${PIPELINES:-default} in
   default) ;;
   async) add LARP_COMPILE_ASYNC=1 LARP_PIPELINE_WAIT_MS=8 ;;

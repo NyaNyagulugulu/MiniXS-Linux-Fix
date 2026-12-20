@@ -66,7 +66,7 @@ bash start.sh --check  # 仅检查运行环境
 
 ### 游戏库
 
-启动器固定使用内置的官方 MiniXS v2.2.1。默认 60 FPS + DLSS 2× 帧生成（Streamline 后端、关闭 mid-frame 排队），选择游戏主程序和 Wine 即可启动。日志通过主页右上方的日志按钮打开。
+启动器固定使用内置的官方 MiniXS v2.2.1。默认 60 FPS + DLSS 2× 帧生成（NGX 后端、关闭 mid-frame 排队、使用 `VKD3D_CONFIG=no_descriptor_heap` 并强制 DRED 记录），选择游戏主程序和 Wine 即可启动。日志通过主页右上方的日志按钮打开。
 
 - `GAME_EXE`、`WINE_BIN` 可作为首次启动的路径默认值，已有的 `config.json` 会覆盖这些默认值。
 - `WINEPREFIX` 始终从环境变量读取（未设置时为 `~/.wine`）；请让启动器使用与游戏及存档相同的 Wine 前缀。

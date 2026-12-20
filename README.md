@@ -146,7 +146,7 @@ journalctl -k -b | python3 tools/diagnose.py -
 
 诊断工具汇总日志行数与最长帧间隔，**不是崩溃次数**。`PipelineMake` 说明采样时有管线编译活动；`CardWait` 与同一 PID 的 `Xid 109` 同时出现时，优先排查 GPU 队列超时。不要把缺少绘制直接解释成按键丢失。原始日志可能包含用户名、路径和设备信息，分享前请先脱敏。
 
-在 RTX 4060 8 GiB 参考环境中，多次出现 `Xid 109`、`Xid 13`、`MXS-202` 或长时间 `CardWait`。对比日志显示：连续运行约 12 小时 45 分钟的会话使用了内置阴影着色器替换且未强制逐帧等待；开启 2× DLSS 帧生成后数分钟内即崩溃的案例多次出现。v0.1.4 恢复官方 MiniXS v2.2.1，撤掉 `LARP_NVIDIA_SHADOW_REPLACE=0`、`LARP_PRESENT_WAIT=1` 和队列补丁参数。v0.1.5 按用户要求保留帧生成，改为 60 FPS + DLSS 2×，切换 Streamline 后端并关闭 Wine mid-frame 排队。另确认游戏所在 `/dev/sdc1`（Colorful SL500）在 2026-12-20 出现 `ata7` `BadCRC` / 链路硬复位并从 6 Gbps 降为 3 Gbps，这是独立于 GPU 的存储故障；需更换 SATA 线/接口或迁移游戏文件。
+在 RTX 4060 8 GiB 参考环境中，多次出现 `Xid 109`、`Xid 13`、`MXS-202` 或长时间 `CardWait`。对比日志显示：连续运行约 12 小时 45 分钟的会话使用了内置阴影着色器替换且未强制逐帧等待；开启 2× DLSS 帧生成后数分钟内即崩溃的案例多次出现。v0.1.4 恢复官方 MiniXS v2.2.1，撤掉 `LARP_NVIDIA_SHADOW_REPLACE=0`、`LARP_PRESENT_WAIT=1` 和队列补丁参数。v0.1.5 按用户要求保留帧生成，改为 60 FPS + DLSS 2×，切换 NGX 后端、关闭 Wine mid-frame 排队并切换 VKD3D 到 `no_descriptor_heap`（同时开启 `LARP_D3D12_DRED=1`）。另确认游戏所在 `/dev/sdc1`（Colorful SL500）在 2026-12-20 出现 `ata7` `BadCRC` / 链路硬复位并从 6 Gbps 降为 3 Gbps，这是独立于 GPU 的存储故障；需更换 SATA 线/接口或迁移游戏文件。
 
 ## 存档工具
 
